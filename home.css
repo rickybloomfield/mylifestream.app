@@ -45,7 +45,7 @@
 
 @media(max-width:860px){
 :root{--lane:0px;--pebble:40px}
-.hero .in{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:104px;min-height:0}.first{padding-bottom:0}.soon{font-size:min(17px,4.2vw)!important;gap:12px;padding-right:20px;white-space:nowrap}.hero h1{max-width:10ch}.hero .phone{width:min(268px,70vw);padding:8px;border-radius:46px;margin-bottom:-40px}.hero .phone .shot{border-radius:38px}
+.hero .in{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:104px;min-height:0}.first{padding-bottom:0}.soon{font-size:min(17px,4.2vw)!important;gap:12px;padding-right:20px;white-space:nowrap}.soon img{flex:none}.soon small{display:block;white-space:normal;text-wrap:balance}.hero h1{max-width:10ch}.hero .phone{width:min(268px,70vw);padding:8px;border-radius:46px;margin-bottom:-40px}.hero .phone .shot{border-radius:38px}
 .hour{display:block;padding:76px 20px 54px 76px}.dawn{padding-top:190px}.night{padding-bottom:210px}.pebble{left:40px;top:98px}.dawn .pebble{top:212px}
 .hour .pictures{margin-top:26px}.hour h2{max-width:none}.now span{display:none}.now{width:20px;height:20px;margin:-10px;border-width:3px}
 .shot{border-radius:22px}.deep{padding:76px 0}.mouth{min-height:540px;padding-bottom:0}}

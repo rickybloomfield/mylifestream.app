@@ -36,7 +36,7 @@
 .sunset{position:relative;background:var(--dusk);line-height:0;margin-top:-1px}.sunset svg{display:block;width:100%;height:clamp(230px,27vw,400px)}
 
 .deep{background:var(--deep);color:#edf6f7;margin:0!important;padding:100px 0}.deep h2{font-size:clamp(29px,3.7vw,50px);line-height:1.04;max-width:17ch;margin-bottom:18px}.deep p{font-size:18px;color:#c3dbe1}
-.plug{background:linear-gradient(var(--deep),#0a3342)}.yours{background:linear-gradient(#0a3342,var(--land))}
+.plug{background:linear-gradient(var(--deep),#0a3342)}.yours{background:linear-gradient(#0a3342,var(--land))}.stream+.yours{background:linear-gradient(var(--deep),var(--land))}
 .shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:22px;margin:36px 0 30px}.shelf .card{background:#0e3a49;color:#fff}.shelf .card p{color:#bcd8df;font-size:16px}
 .deep .button.quiet{background:#0e4557;color:#fff}.deep a:focus-visible{outline-color:#fff}
 .lead{font-size:clamp(20px,1.9vw,24px)!important;line-height:1.45;color:#fff!important;max-width:46ch!important}

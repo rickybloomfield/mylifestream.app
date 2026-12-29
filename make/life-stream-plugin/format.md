@@ -35,7 +35,7 @@ Names of settings, sources, values, tiles and pages have letters, digits and `_`
 - `internet`: up to 5 servers it asks, by their full names. Only `https`.
 - `opens`: servers a link on a page may open in the browser.
 - `sends`: everything that goes into a request. There's `date`, `area` (rounded to about 10 kilometers) and `settings.…`. Nothing else can be sent.
-- `shows`: what it looks at in the diary. All of it stays on the device, and nothing from it can get into a request, a picture or a link. The person can switch each one off, so the plug-in has to make sense without it.
+- `shows`: what it looks at in the diary. All of it stays on the device, and nothing from it can get into a request, a picture or a link. The person sees the list before they add the plug-in, and adding it allows all of it. They can switch each one off later, so the plug-in has to make sense without it.
 
 Each `why` is shown to the person, with 140 characters at most.
 

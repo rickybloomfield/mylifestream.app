@@ -31,7 +31,7 @@
 .phone .shot{border-radius:48px;box-shadow:none}
 .pictures .phone{width:min(330px,100%);margin-inline:auto}.phone.short{padding-bottom:0;border-radius:58px 58px 0 0;-webkit-mask:linear-gradient(#000 72%,#0000);mask:linear-gradient(#000 72%,#0000)}.phone.short .shot{border-radius:48px 48px 0 0}
 .year{display:block;position:relative;width:min(400px,100%);margin-inline:auto;padding-bottom:64px}.year .phone{width:min(290px,78%);margin:0}.year .shot{border-radius:40px}.year .phone{border-radius:50px}.year>.shot{position:absolute;z-index:3;right:0;bottom:0;width:58%;border-radius:26px;box-shadow:0 24px 50px -14px #000c}
-.tiles{grid-template-columns:1fr 1fr}.titlecard{grid-column:1/-1;background:var(--surface);border-radius:28px;padding:18px 24px;display:flex;align-items:center;gap:18px;box-shadow:0 18px 40px -22px #0b2c3866}
+.tiles{grid-template-columns:1fr 1fr}.titlecard{grid-column:1/-1;background:light-dark(#10242b,#35525f);border-radius:28px;padding:18px 24px;display:flex;align-items:center;gap:18px;box-shadow:0 18px 40px -22px #0b2c3866}.titlecard{color:#fff}.titlecard span{color:#dcebee}
 .titlecard b{font-size:74px;line-height:.9;font-weight:760;font-stretch:50%}.titlecard span{font-size:17px;color:var(--soft)}.titlecard strong{display:block;font-size:22px;line-height:1.2;font-weight:760;font-stretch:125%;color:var(--ink)}
 .sunset{position:relative;background:var(--dusk);line-height:0;margin-top:-1px}.sunset svg{display:block;width:100%;height:clamp(230px,27vw,400px)}
 
@@ -40,7 +40,7 @@
 .shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:22px;margin:36px 0 30px}.shelf .card{background:#0e3a49;color:#fff}.shelf .card p{color:#bcd8df;font-size:16px}
 .deep .button.quiet{background:#0e4557;color:#fff}.deep a:focus-visible{outline-color:#fff}
 .lead{font-size:clamp(20px,1.9vw,24px)!important;line-height:1.45;color:#fff!important;max-width:46ch!important}
-.facts{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:30px 56px}.facts li{margin:0;color:#cde4e9;font-size:17px;max-width:56ch}.facts b{display:block;color:#fff;font-size:20px;font-weight:760;font-stretch:125%;margin-bottom:4px}
+.facts+.more{margin:40px 0 0}.facts{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:30px 56px}.facts li{margin:0;color:#cde4e9;font-size:17px;max-width:56ch}.facts b{display:block;color:#fff;font-size:20px;font-weight:760;font-stretch:125%;margin-bottom:4px}
 .mouth{position:relative;background:var(--land);overflow:hidden;padding:70px 0 0;min-height:690px}.mouth .in{position:relative;z-index:2;text-align:center}.mouth img{display:block;margin:0 auto 20px;filter:drop-shadow(0 16px 24px #02222daa)}.mouth h2,.mouth p{margin-inline:auto;color:#fff}.mouth h2{margin-bottom:8px}
 .mouth+footer,.end{background:#063443;border:0;color:#cde4e9}.end a{color:#fff}
 
@@ -51,4 +51,4 @@
 .hour .pictures{margin-top:26px}.hour h2{max-width:none}.now span{display:none}.now{width:20px;height:20px;margin:-10px;border-width:3px}
 .titlecard{padding:16px 18px;gap:14px}.titlecard b{font-size:58px}.titlecard strong{font-size:18px}.shot,.titlecard{border-radius:22px}.deep{padding:76px 0}.mouth{min-height:540px;padding-bottom:0}}
 .sunset .top{stop-color:var(--dusk)}
-.shot.of-night{border-radius:8.70%/8.64%}.shot.of-ready{border-radius:8.70%/14.63%}.shot.of-map{border-radius:8.70%/9.76%}.shot.of-ldl{border-radius:8.70%/6.54%}.shot.of-recall{border-radius:8.70%/45.00%}.shot.of-trip{border-radius:8.70%/10.74%}.shot.of-strip{border-radius:7.30%/31.71%}.shot.of-photo{border-radius:14.90%/14.90%}.shot.of-concert{border-radius:14.90%/14.90%}
+.shot.of-night{border-radius:8.70%/8.55%}.shot.of-ready{border-radius:8.70%/14.63%}.shot.of-map{border-radius:8.70%/9.76%}.shot.of-ldl{border-radius:8.70%/6.54%}.shot.of-recall{border-radius:8.70%/41.65%}.shot.of-trip{border-radius:8.70%/10.74%}.shot.of-strip{border-radius:7.30%/31.71%}.shot.of-photo{border-radius:14.90%/14.90%}.shot.of-concert{border-radius:14.90%/14.90%}

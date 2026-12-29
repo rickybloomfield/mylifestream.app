@@ -33,6 +33,9 @@ p{margin:0 0 14px;max-width:64ch;text-wrap:pretty}.soft{color:var(--soft)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:52px;align-items:start}
 .tiles{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin-bottom:42px}.tiles img{display:block;height:auto;max-width:100%}
 dl{margin:0;background:var(--surface);border-radius:26px;padding:6px 22px}dt{font-weight:650;padding-top:14px}dd{margin:0;padding-bottom:14px;color:var(--soft)}dd+dt{border-top:1px solid var(--line)}
+dd a{white-space:nowrap}.gap{margin-top:26px}
+/* What there's none of. */
+.none{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px}.none li{margin:0;background:var(--surface);border-radius:26px;padding:20px 22px;color:var(--soft)}.none b{display:block;color:var(--ink);font-size:19px;font-weight:760;font-stretch:125%;line-height:1.2;margin-bottom:5px}
 aside{background:var(--surface);border-radius:26px;padding:20px}aside p{font-size:15px;line-height:1.45;color:var(--soft);margin:14px 0 0}
 .code{display:block;width:100%;height:auto;background:#fff;border-radius:14px}
 .note{border-radius:26px;background:light-dark(#fbe3d3,#3a2418);padding:20px 22px;margin-bottom:28px}.note p:last-child{margin:0}

@@ -1,7 +1,0 @@
-# Life Stream
-
-> A private diary for iPhone, iPad and Mac. Plug-ins add a tile and a page to it.
-
-- [How to make a plug-in](https://mylifestream.app/make/life-stream-plugin/SKILL.md)
-- [The format](https://mylifestream.app/make/life-stream-plugin/format.md)
-- [A program that checks one](https://mylifestream.app/make/life-stream-plugin/check.mjs)

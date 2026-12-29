@@ -8,16 +8,17 @@ import { readFileSync } from 'node:fs'
 import { deflateRawSync } from 'node:zlib'
 import { pathToFileURL } from 'node:url'
 
-const Limit = { bytes: 262144, hosts: 5, sources: 10, values: 80, tiles: 8, pages: 8, blocks: 30, settings: 12, alerts: 5, lines: 3, rows: 50, tileRows: 5 }
+const Limit = { bytes: 262144, hosts: 5, sources: 10, values: 80, tiles: 8, pages: 8, blocks: 30, settings: 12, alerts: 5, lines: 3, rows: 50, tileRows: 5, days: 400, datedDays: 3660 }
 const colors = ['teal', 'blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'brown', 'gray']
 const sizes = ['half', 'strip', 'square', 'tall', 'wide', 'large']
-const forms = ['whole', 'percent', 'day', 'date', 'weekday', 'month', 'time', 'distance', 'temperature', 'duration', 'days']
-const steps = ['count', 'sum', 'average', 'median', 'min', 'max', 'first', 'last', 'add', 'subtract', 'multiply', 'divide', 'round', 'change', 'usual', 'group', 'filter', 'sort', 'band', 'join', 'together', 'visited', 'within', 'ahead', 'same']
+const forms = ['whole', 'percent', 'day', 'date', 'weekday', 'month', 'time', 'distance', 'temperature', 'duration', 'speed', 'energy', 'days']
+const steps = ['count', 'sum', 'average', 'median', 'min', 'max', 'first', 'last', 'add', 'subtract', 'multiply', 'divide', 'round', 'change', 'usual', 'group', 'filter', 'sort', 'band', 'join', 'series', 'together', 'visited', 'within', 'ahead', 'same']
 const matching = ['visits', 'countries']
-const daily = ['distance', 'active', 'places', 'temperature', 'steps', 'sleep', 'workouts', 'daylight', 'hrv', 'restingHeart', 'water', 'mindfulness', 'readiness', 'sleepScore', 'stress']
-const records = ['medications', 'conditions', 'labs', 'allergies', 'immunizations']
-const listed = ['media', 'calendar', 'notes', ...records]
-const fields = [...matching, ...daily, ...listed]
+const daily = ['distance', 'active', 'places', 'temperature', 'steps', 'sleep', 'workouts', 'daylight', 'hrv', 'restingHeart', 'water', 'mindfulness', 'readiness', 'sleepScore', 'stress', 'energy', 'restored', 'warmth']
+const dated = ['workoutDetails', 'nights', 'stepsByHour', 'scoreParts', 'tags', 'journeys', 'exactVisits', 'trips', 'weather', 'logs', 'measures', 'titles', 'journal']
+const records = ['medications', 'conditions', 'labs', 'allergies', 'immunizations', 'procedures', 'vitals', 'clinicalNotes', 'coverage']
+const listed = ['media', 'calendar', 'notes', 'agenda', 'forecast', ...records]
+const fields = [...matching, ...daily, ...dated, ...listed]
 
 const isText = x => typeof x === 'string', isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x), isWhole = x => Number.isInteger(x)
 const object = x => isObject(x) ? x : {}
@@ -243,7 +244,9 @@ export function check(file) {
     switch (s.do) {
       case 'add': case 'subtract': case 'multiply': case 'divide': own.push('with'); operand(s.with, `${at}.with`, v); break
       case 'round': own.push('digits'); if (s.digits !== undefined) whole('digits', 0, 6); break
-      case 'group': own.push('by', 'part', 'down'); pathAt(s.by, `${at}.by`); if (s.part !== undefined && !['day', 'month', 'year'].includes(s.part)) bad('step-field', `${at}.part`, 'Use day, month or year.'); break
+      case 'sum': case 'average': case 'median': case 'min': case 'max': case 'change': case 'usual': own.push('by'); if (s.by !== undefined) pathAt(s.by, `${at}.by`); break
+      case 'series': own.push('by', 'time'); pathAt(s.by, `${at}.by`); if (s.time !== undefined) pathAt(s.time, `${at}.time`); break
+      case 'group': own.push('by', 'part', 'down', 'each'); pathAt(s.by, `${at}.by`); if (s.each !== undefined) pathAt(s.each, `${at}.each`); if (s.part !== undefined && !['day', 'month', 'year'].includes(s.part)) bad('step-field', `${at}.part`, 'Use day, month or year.'); break
       case 'sort': own.push('by', 'down'); pathAt(s.by, `${at}.by`); break
       case 'join': own.push('by', 'with'); if (s.by !== undefined) pathAt(s.by, `${at}.by`); break
       case 'band':
@@ -299,7 +302,8 @@ export function check(file) {
     } else if (isText(s.diary)) {
       known(s, at, ['diary', 'days'])
       if (!fields.includes(s.diary)) { bad('diary-field', `${at}.diary`, `This isn’t something a plug-in can see. There’s ${and(fields)}.`); continue }
-      if (s.days !== undefined && !(isWhole(s.days) && s.days >= 1 && s.days <= 400)) bad('value-days', `${at}.days`, 'Use a whole number up to 400.')
+      const most = dated.includes(s.diary) ? Limit.datedDays : Limit.days
+      if (s.days !== undefined && !(isWhole(s.days) && s.days >= 1 && s.days <= most)) bad('value-days', `${at}.days`, `Use a whole number up to ${most}.`)
       v.diary.push(s.diary)
     } else if (s.do !== undefined) step(s, at, v)
     else bad('value', at, 'Say where it comes from: "from", "diary" or "do".')
@@ -323,7 +327,7 @@ export function check(file) {
       const p = !x.includes('{') && !x.includes(' ') ? path(x) : undefined
       if (p?.length) use.names.push(head(p)); else { const t = filled(x, at2); if (t) use.texts.push(t) }
     }
-    const named = (k, what) => { if (isText(b[k]) && isName(b[k])) { use.names.push(b[k]); return true } bad('block-of', `${at}.${k}`, what); return false }
+    const named = (k, what) => { const h = isText(b[k]) && head(path(b[k])); if (h && isName(h)) { use.names.push(h); return true } bad('block-of', `${at}.${k}`, what); return false }
     if (b.figure !== undefined) { own.push('figure', 'as', 'unit', 'label'); form(); shown(b.figure, at); said('unit'); said('label') }
     else if (b.progress !== undefined) { own.push('progress', 'of'); shown(b.progress, at); shown(b.of ?? 1, `${at}.of`) }
     else if (b.ring !== undefined) { own.push('ring', 'of', 'label'); if (isSmall) room('A ring'); shown(b.ring, at); shown(b.of ?? 1, `${at}.of`); said('label') }
@@ -456,6 +460,7 @@ export function check(file) {
   })
   for (const n of Object.keys(sources).sort()) if (!Object.keys(object(object(sample.answers)[n])).length) bad('sample-missing', `sample.answers.${n}`, 'Add a made-up answer for this source.')
   for (const f of [...used].sort()) if (object(sample.diary)[f] === undefined || object(sample.diary)[f] === null) bad('sample-missing', `sample.diary.${f}`, 'Add made-up data for this.')
+    else if (dated.includes(f) && !(Array.isArray(sample.diary[f]) && sample.diary[f].every(e => isDay((isText(e?.day) ? e.day : isText(e?.start) ? e.start : '').slice(0, 10))))) bad('sample-entry', `sample.diary.${f}`, 'Use a list, and give each thing in it a "day", such as 2026-07-12.')
   return done(o)
 }
 

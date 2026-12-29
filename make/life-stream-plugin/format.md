@@ -46,11 +46,33 @@ Each `why` is shown to the person, with 140 characters at most.
 | `visits` | A list, oldest first: `id`, `day`, `start`, `end`, `place`, `kind`, `minutes`, `from` (`tracking` or `photos`), and often `town`, `country`, `code`. Home has the kind `home` and no name, private places have the kind `private` and no name. |
 | `countries` | A list with one entry for each day: `t` (the day) and `codes`, such as `["FR"]`. |
 | `distance`, `active`, `places`, `temperature` | A number for each day: meters, seconds, a count, and the highest temperature in degrees Celsius. |
-| `steps`, `sleep`, `workouts`, `daylight`, `hrv`, `restingHeart`, `water`, `mindfulness`, `readiness`, `sleepScore`, `stress` | A number for each day. Times are in seconds and water is in liters. Off until the person switches it on. |
-| `media` | `title`, `kind`, `day`, and often `by`, `year`, `rating`. Off at first. |
+| `steps`, `sleep`, `workouts`, `daylight`, `hrv`, `restingHeart`, `water`, `mindfulness`, `readiness`, `sleepScore`, `stress`, `energy`, `restored`, `warmth` | A number for each day. Times are in seconds, water is in liters, energy is in kilocalories, and `warmth` is how many degrees Celsius the body was from its usual. `workouts` is only how long. Off until the person switches it on. |
+| `media` | `title`, `kind`, `day`, and often `by`, `year`, `rating`, `review`. Off at first. |
 | `calendar` | Today's events: `title`, `start`, `end`, `allDay`, and often `place`. Off at first. |
+| `agenda` | Events and reminders from the past 30 days to the next 60, in order: `what` (`event`, `meeting`, `birthday` or `reminder`), `title`, `day`, and often `start`, `end`, `allDay`, `place`, `address`, `people`, `calendar`, `tentative`, `done`, `late`, `important`. Off at first. |
+| `forecast` | One entry for each day from today: `day`, `name`, `symbol`, `low`, `high`, `chance` (0 to 1), `rain` (millimeters), `snow` (centimeters), `uv`, `wind` (`speed` in meters a second, `gust`, `from`), `sunrise`, `sunset`, `moonrise`, `moonset`, `moon`, and `hours` with `t`, `v`, `feels`, `name` and the rest. The first one also has `now`. |
 | `notes` | The past 30 days: `day`, `title`, `text`. Off at first. |
-| `medications`, `conditions`, `labs`, `allergies`, `immunizations` | From health records: `name`, `codes`, `current`, and often `day`, `result`, `value`, `unit`, `strength`. Off at first. They can't be in the words of an alert. |
+| `medications`, `conditions`, `labs`, `allergies`, `immunizations`, `procedures`, `vitals`, `clinicalNotes`, `coverage` | From health records: `name`, `codes`, `current`, `source`, and often `day`, `result`, `value`, `unit`, `strength`, `status`, `details`. `labs` and `vitals` have `past`, with `t` and `v` for each result, and `clinicalNotes` have `text`. Off at first. They can't be in the words of an alert. |
+
+**One thing after another.** These are lists, oldest first, and each entry has its `day`. With `"days": 365` they go back that far, up to 3660. It's 30 when left out. On a day that's over, they end with that day.
+
+| Field | What each entry has |
+|---|---|
+| `workoutDetails` | A workout: `name` (such as `Swimming`), `start`, `end`, `duration` (seconds), `from` (who recorded it), and often `distance` (meters), `speed` (meters a second), `energy` (kilocalories) and `heart` with `average`, `low`, `high`. `heart.line` has `t` and `v` for each minute, for the newest 60. Off at first. |
+| `nights` | The night to that day: `start`, `end`, `asleep`, `deep`, `rem`, `core`, `awake`, `latency` (all in seconds), `breaths` (a minute), `from`, `heart` like above with a reading for every five minutes, `stages` with `name`, `start`, `end` and `v` (seconds) for the newest 60, and `bedtime` with `early` and `late`, in minutes after midnight. Off at first. |
+| `stepsByHour` | `start`, `hour` (0 to 23), `v`. Off at first. |
+| `scoreParts` | What went into a score: `score` (`readiness` or `sleep`), `name`, `v` (out of 100). Off at first. |
+| `tags` | What someone tagged in the Oura app: `name`. Off at first. |
+| `journeys` | A walk, ride, drive or flight: `name`, `start`, `end`, `duration`, `distance`, `active`, and often `title`, `ascent`, `speed`. |
+| `exactVisits` | Like `visits`, and also with the name of home and of private places, `duration`, `address`, `latitude` and `longitude`. Off at first. Use `visits` unless you need these. |
+| `trips` | `title`, `last` (the last day), `days`, `countries`, `towns`. |
+| `weather` | `name`, `symbol`, `low`, `high`, `sunrise`, `sunset`, and `hours` with `t` and `v` for the newest 60. |
+| `logs` | What someone logs by hand, such as water or weight: `name`, `v`, `unit`, `start`. Off at first. |
+| `measures` | The measures someone made in the app, for each day: `name`, `v`, `unit`. Off at first. |
+| `titles` | `title`, and often `line`. Off at first. |
+| `journal` | All notes, not only the past 30 days: `start`, `title`, `text`, `words`, `attachments`, and often `place`. Off at first. |
+
+Anything can be missing from an entry: not every workout has a heart rate, and not everyone has a ring. Photos and routes on a map can't be used.
 
 ## Settings
 
@@ -115,22 +137,35 @@ Up to 80, each with a name. Every value comes from a source, from the diary, or 
 - `days`: the past so many days (up to 91) of a source for each day, as a list of `t` and `v`. With `each` as `average`, `max`, `min`, `sum` or `count`, a list within a day becomes one number.
 - `"all": true`: everything that's kept, as one list.
 
-**From the diary:** `{ "diary": "steps", "days": 30 }`. Numbers for each day are lists of `t` and `v`. `days` goes up to 400.
+**From the diary:** `{ "diary": "steps", "days": 30 }`. Numbers for each day are lists of `t` and `v`, and `days` goes up to 400. What each other field gives is in the tables above.
+
+**The swims of a year, and their heart rate:**
+
+```json
+"workouts": { "diary": "workoutDetails", "days": 365 },
+"swims": { "do": "filter", "of": "workouts", "where": { "name": { "has": "swim" } } },
+"latest": { "do": "last", "of": "swims" },
+"mean": { "do": "average", "of": "swims", "by": "heart.average" },
+"each": { "do": "series", "of": "swims", "by": "heart.average" }
+```
+
+Then `{ "chart": "line", "of": "each" }` shows one point for each swim, and `{ "chart": "line", "of": "latest.heart.line" }` the last one by the minute.
 
 **From other values:** `{ "do": …, "of": … }`. `of` and `with` take the name of a value, a part of one such as `latest.score`, a setting such as `settings.goal`, or a number.
 
 | `do` | |
 |---|---|
-| `count`, `sum`, `average`, `median`, `min`, `max` | One number from a list. |
+| `count`, `sum`, `average`, `median`, `min`, `max` | One number from a list. All but `count` can have a path `by`, such as `heart.average`, to where the number is in each thing. |
+| `series` | A list of `t` and `v` for a chart: the number at the path `by`, and when it was at the path `time`. Without `time` it's `t`, `start` or `day`. Things without the number are left out. |
 | `first`, `last` | One thing from a list. |
-| `change` | The last number of a list minus the first. |
-| `usual` | `low`, `middle` and `high` of the days before the last one, once there are seven. |
+| `change` | The last number of a list minus the first. It can have `by`, too. |
+| `usual` | `low`, `middle` and `high` of the days before the last one, once there are seven. It can have `by`, too. |
 | `add`, `subtract`, `multiply`, `divide` | `of` and `with`. |
 | `round` | To `digits` places, 0 when left out. |
 | `band` | A word for a number: `"bands": [[50, "Good"], [100, "Fair"], [null, "Poor"]]`. Each has the highest number it's for. A band can also name a color. |
 | `filter` | What fits every condition in `where`, below. |
 | `sort` | By the path `by`. `"down": true` for the largest first. |
-| `group` | Counts by the path `by`, as a list of `name`, `v` (how many) and `sum`. With `part` as `day`, `month` or `year`, dates are shortened first and stay in order. |
+| `group` | Counts by the path `by`, as a list of `name`, `v` (how many), `sum` and `average`. With `each`, a path such as `distance`, that number is added up. With `part` as `day`, `month` or `year`, dates are shortened first and stay in order. |
 | `join` | Text from a list, by the path `by`, with `with` in between. |
 | `together` | What of a list happened where someone was at the time, below. |
 | `visited` | The entries of one of your `lists` that someone was in, below. |
@@ -203,7 +238,7 @@ Up to 8, each a list of up to 30 blocks: `"pages": { "all": [ … ] }`. The app 
 | `{ "progress": "n", "of": 64 }` | A bar. |
 | `{ "ring": "n", "of": 64, "label": "parks" }` | A ring. Not in `half` or `strip`. |
 | `{ "text": "{n} of {total} parks", "quiet": true }` | Words. It's left out when a part is missing. |
-| `{ "chart": "line", "of": "each", "as": "whole" }` | `line`, `bars`, `range` (with `low` and `high`) or `strip` (one mark for each day). Not in `half`. |
+| `{ "chart": "line", "of": "each", "as": "whole" }` | `line`, `bars`, `range` (with `low` and `high`) or `strip` (one mark for each day). Not in `half`. `of` can be a part of a value, such as `latest.heart.line`. |
 | `{ "each": "games", "newest": true, "limit": 3, "left": "{team}", "right": "{score}", "under": "{place}" }` | A row for each thing in a list. 5 at most in a tile, 50 on a page. |
 | `{ "rows": [["Average", "{mean}"]] }` | Rows with fixed names. |
 | `{ "picture": "photo", "about": "{title}" }` | A picture from one of its servers, by the value with its address. Nothing from the diary may decide which one. |
@@ -211,7 +246,7 @@ Up to 8, each a list of up to 30 blocks: `"pages": { "all": [ … ] }`. The app 
 
 Each can also have a `title`, a `color` (a name or a value that has one), `if` and `unless`.
 
-In text, `{name}` is a value, `{latest.score}` a part of one, and `{x|form}` how it's written: `whole`, `percent`, `day`, `date`, `weekday`, `month`, `time`, `distance` (from meters), `temperature` (from degrees Celsius), `duration` (from seconds) or `days`. The app writes these with the person's own units.
+In text, `{name}` is a value, `{latest.score}` a part of one, and `{x|form}` how it's written: `whole`, `percent`, `day`, `date`, `weekday`, `month`, `time`, `distance` (from meters), `temperature` (from degrees Celsius), `duration` (from seconds), `speed` (from meters a second), `energy` (from kilocalories) or `days`. The app writes these with the person's own units.
 
 ## Alerts
 
@@ -243,7 +278,8 @@ Required. It has the day it's set on, an answer for every source, and made-up da
   "diary": {
     "visits": [{ "id": "a", "start": "2026-09-26T19:00:00Z", "end": "2026-09-26T22:00:00Z", "at": [37.7784, -122.3894], "place": "Oracle Park", "kind": "stadium" }],
     "countries": [{ "from": "2026-08-12", "through": "2026-08-20", "code": "IT" }],
-    "steps": { "2026-09-26": 9120 }
+    "steps": { "2026-09-26": 9120 },
+    "workoutDetails": [{ "day": "2026-09-26", "name": "Swimming", "start": "2026-09-26T14:00:00Z", "end": "2026-09-26T14:40:00Z", "duration": 2400, "distance": 1500, "heart": { "average": 128, "low": 92, "high": 151 } }]
   }
 }
 ```

@@ -1,0 +1,197 @@
+{
+  "format": 1,
+  "id": "com.example.workout-heart",
+  "version": 1,
+  "name": "Workout Heart Rate",
+  "summary": "Your heart rate in one kind of workout, from one time to the next.",
+  "symbol": "heart.fill",
+  "color": "red",
+  "author": {"name": "Example"},
+  "needs": {"shows": [{"field": "workoutDetails", "why": "To find these workouts and their heart rate"}]},
+  "settings": [{"id": "kind", "type": "text", "label": "Kind of workout", "start": "Swim", "note": "A part of its name is enough."}],
+  "values": {
+    "workouts": {"diary": "workoutDetails", "days": 365},
+    "these": {"do": "filter", "of": "workouts", "where": {"name": {"has": "{settings.kind}"}, "heart.average": {"over": 0}}},
+    "n": {"do": "count", "of": "these"},
+    "latest": {"do": "last", "of": "these"},
+    "each": {"do": "series", "of": "these", "by": "heart.average"},
+    "mean": {"do": "average", "of": "these", "by": "heart.average"},
+    "top": {"do": "max", "of": "these", "by": "heart.high"},
+    "far": {"do": "sum", "of": "these", "by": "distance"},
+    "months": {"do": "group", "of": "these", "by": "day", "part": "month", "each": "heart.average"}
+  },
+  "tiles": [
+    {
+      "id": "heart",
+      "places": ["today"],
+      "opens": "all",
+      "sizes": {
+        "half": [
+          {"figure": "latest.heart.average", "unit": "bpm", "label": "{latest.day|day}", "if": "latest"},
+          {"text": "No heart rate yet", "quiet": true, "unless": "latest"}
+        ],
+        "square": [
+          {"figure": "latest.heart.average", "unit": "bpm", "label": "{latest.name}, {latest.day|day}", "if": "latest"},
+          {"chart": "line", "of": "each", "as": "whole"},
+          {"text": "No heart rate yet", "quiet": true, "unless": "latest"}
+        ],
+        "wide": [
+          {"figure": "latest.heart.average", "unit": "bpm", "label": "{latest.name}, {latest.day|day}", "if": "latest"},
+          {"chart": "line", "of": "each", "as": "whole"},
+          {"text": "No heart rate yet", "quiet": true, "unless": "latest"}
+        ]
+      }
+    }
+  ],
+  "pages": {
+    "all": [
+      {"figure": "mean", "as": "whole", "unit": "bpm", "label": "on average in {n} workouts of the past year", "if": "latest"},
+      {
+        "text": "There’s no workout like this with a heart rate. Look at the kind of workout in this plug-in’s settings, and whether it may see your workouts.",
+        "unless": "latest"
+      },
+      {"title": "From one time to the next", "chart": "line", "of": "each", "as": "whole"},
+      {"title": "The last one, by the minute", "chart": "line", "of": "latest.heart.line", "as": "whole"},
+      {
+        "rows": [
+          ["Average", "{latest.heart.average} bpm"],
+          ["Highest", "{latest.heart.high} bpm"],
+          ["Lowest", "{latest.heart.low} bpm"],
+          ["Time", "{latest.duration|duration}"],
+          ["Distance", "{latest.distance|distance}"]
+        ],
+        "if": "latest"
+      },
+      {"title": "By month", "each": "months", "newest": true, "left": "{t|month}", "right": "{average|whole} bpm", "under": "Workouts: {v}"},
+      {"title": "In the past year", "rows": [["Highest heart rate", "{top|whole} bpm"], ["Distance", "{far|distance}"]], "if": "latest"},
+      {"text": "Only workouts with a heart rate count.", "quiet": true}
+    ]
+  },
+  "sample": {
+    "day": "2026-09-26",
+    "settings": {"kind": "Swim"},
+    "diary": {
+      "workoutDetails": [
+        {
+          "day": "2026-07-08",
+          "name": "Swimming",
+          "start": "2026-07-08T14:05:00Z",
+          "end": "2026-07-08T14:36:00Z",
+          "duration": 1860,
+          "distance": 1100,
+          "speed": 0.591,
+          "energy": 282,
+          "heart": {"average": 134, "low": 96, "high": 158}
+        },
+        {
+          "day": "2026-07-15",
+          "name": "Swimming",
+          "start": "2026-07-15T14:05:00Z",
+          "end": "2026-07-15T14:41:00Z",
+          "duration": 2160,
+          "distance": 1300,
+          "speed": 0.602,
+          "energy": 328,
+          "heart": {"average": 131, "low": 94, "high": 155}
+        },
+        {
+          "day": "2026-07-24",
+          "name": "Swimming",
+          "start": "2026-07-24T14:05:00Z",
+          "end": "2026-07-24T14:38:00Z",
+          "duration": 1980,
+          "distance": 1200,
+          "speed": 0.606,
+          "energy": 300,
+          "heart": {"average": 133, "low": 95, "high": 157}
+        },
+        {
+          "day": "2026-08-02",
+          "name": "Swimming",
+          "start": "2026-08-02T14:05:00Z",
+          "end": "2026-08-02T14:45:00Z",
+          "duration": 2400,
+          "distance": 1500,
+          "speed": 0.625,
+          "energy": 364,
+          "heart": {"average": 129, "low": 92, "high": 152}
+        },
+        {
+          "day": "2026-08-11",
+          "name": "Swimming",
+          "start": "2026-08-11T14:05:00Z",
+          "end": "2026-08-11T14:43:00Z",
+          "duration": 2280,
+          "distance": 1450,
+          "speed": 0.636,
+          "energy": 346,
+          "heart": {"average": 128, "low": 90, "high": 151}
+        },
+        {
+          "day": "2026-08-19",
+          "name": "Swimming",
+          "start": "2026-08-19T14:05:00Z",
+          "end": "2026-08-19T14:47:00Z",
+          "duration": 2520,
+          "distance": 1600,
+          "speed": 0.635,
+          "energy": 382,
+          "heart": {"average": 130, "low": 93, "high": 154}
+        },
+        {
+          "day": "2026-08-30",
+          "name": "Swimming",
+          "start": "2026-08-30T14:05:00Z",
+          "end": "2026-08-30T14:45:00Z",
+          "duration": 2400,
+          "distance": 1550,
+          "speed": 0.646,
+          "energy": 364,
+          "heart": {"average": 126, "low": 89, "high": 149}
+        },
+        {
+          "day": "2026-09-07",
+          "name": "Swimming",
+          "start": "2026-09-07T14:05:00Z",
+          "end": "2026-09-07T14:49:00Z",
+          "duration": 2640,
+          "distance": 1700,
+          "speed": 0.644,
+          "energy": 400,
+          "heart": {"average": 127, "low": 90, "high": 150}
+        },
+        {
+          "day": "2026-09-16",
+          "name": "Swimming",
+          "start": "2026-09-16T14:05:00Z",
+          "end": "2026-09-16T14:46:00Z",
+          "duration": 2460,
+          "distance": 1650,
+          "speed": 0.671,
+          "energy": 373,
+          "heart": {"average": 124, "low": 88, "high": 147}
+        },
+        {
+          "day": "2026-09-20",
+          "name": "Running",
+          "start": "2026-09-20T15:00:00Z",
+          "end": "2026-09-20T15:32:00Z",
+          "duration": 1920,
+          "distance": 5200,
+          "heart": {"average": 152, "low": 104, "high": 171}
+        },
+        {
+          "day": "2026-09-24",
+          "name": "Swimming",
+          "start": "2026-09-24T14:05:00Z",
+          "end": "2026-09-24T14:50:00Z",
+          "duration": 2700,
+          "distance": 1800,
+          "speed": 0.667,
+          "energy": 410,
+          "heart": {"average": 123, "low": 87, "high": 146, "line": [{"t": "2026-09-24T14:05:00Z", "v": 88}, {"t": "2026-09-24T14:06:00Z", "v": 97}, {"t": "2026-09-24T14:07:00Z", "v": 108}, {"t": "2026-09-24T14:08:00Z", "v": 116}, {"t": "2026-09-24T14:09:00Z", "v": 121}, {"t": "2026-09-24T14:10:00Z", "v": 124}, {"t": "2026-09-24T14:11:00Z", "v": 126}, {"t": "2026-09-24T14:12:00Z", "v": 125}, {"t": "2026-09-24T14:13:00Z", "v": 127}, {"t": "2026-09-24T14:14:00Z", "v": 129}, {"t": "2026-09-24T14:15:00Z", "v": 128}, {"t": "2026-09-24T14:16:00Z", "v": 126}, {"t": "2026-09-24T14:17:00Z", "v": 124}, {"t": "2026-09-24T14:18:00Z", "v": 127}, {"t": "2026-09-24T14:19:00Z", "v": 130}, {"t": "2026-09-24T14:20:00Z", "v": 132}, {"t": "2026-09-24T14:21:00Z", "v": 129}, {"t": "2026-09-24T14:22:00Z", "v": 127}, {"t": "2026-09-24T14:23:00Z", "v": 125}, {"t": "2026-09-24T14:24:00Z", "v": 126}, {"t": "2026-09-24T14:25:00Z", "v": 128}, {"t": "2026-09-24T14:26:00Z", "v": 131}, {"t": "2026-09-24T14:27:00Z", "v": 134}, {"t": "2026-09-24T14:28:00Z", "v": 133}, {"t": "2026-09-24T14:29:00Z", "v": 130}, {"t": "2026-09-24T14:30:00Z", "v": 128}, {"t": "2026-09-24T14:31:00Z", "v": 126}, {"t": "2026-09-24T14:32:00Z", "v": 125}, {"t": "2026-09-24T14:33:00Z", "v": 127}, {"t": "2026-09-24T14:34:00Z", "v": 129}, {"t": "2026-09-24T14:35:00Z", "v": 131}, {"t": "2026-09-24T14:36:00Z", "v": 135}, {"t": "2026-09-24T14:37:00Z", "v": 138}, {"t": "2026-09-24T14:38:00Z", "v": 136}, {"t": "2026-09-24T14:39:00Z", "v": 132}, {"t": "2026-09-24T14:40:00Z", "v": 129}, {"t": "2026-09-24T14:41:00Z", "v": 127}, {"t": "2026-09-24T14:42:00Z", "v": 126}, {"t": "2026-09-24T14:43:00Z", "v": 128}, {"t": "2026-09-24T14:44:00Z", "v": 133}, {"t": "2026-09-24T14:45:00Z", "v": 139}, {"t": "2026-09-24T14:46:00Z", "v": 144}, {"t": "2026-09-24T14:47:00Z", "v": 146}, {"t": "2026-09-24T14:48:00Z", "v": 131}, {"t": "2026-09-24T14:49:00Z", "v": 112}]}
+        }
+      ]
+    }
+  }
+}

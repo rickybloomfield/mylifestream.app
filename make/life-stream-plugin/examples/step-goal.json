@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "id": "com.example.step-goal",
+  "version": 1,
+  "name": "Step Goal",
+  "summary": "Counts the days you reached your own number of steps.",
+  "symbol": "figure.walk",
+  "color": "orange",
+  "author": { "name": "Example" },
+  "needs": {
+    "shows": [{ "field": "steps", "why": "To compare each day with your goal" }]
+  },
+  "settings": [{ "id": "goal", "type": "number", "label": "Steps a day", "start": 8000 }],
+  "values": {
+    "days": { "diary": "steps", "days": 30 },
+    "today": { "do": "last", "of": "days" },
+    "over": { "do": "filter", "of": "days", "where": { "v": { "over": "settings.goal" } } },
+    "reached": { "do": "count", "of": "over" },
+    "known": { "do": "count", "of": "days" },
+    "best": { "do": "max", "of": "days" },
+    "usual": { "do": "median", "of": "days" },
+    "months": { "do": "group", "of": "over", "by": "t", "part": "month" }
+  },
+  "tiles": [
+    {
+      "id": "goal", "places": ["today"], "opens": "all",
+      "sizes": {
+        "half": [{ "figure": "reached", "label": "of {known} days" }],
+        "square": [{ "figure": "reached", "label": "of {known} days" }, { "progress": "reached", "of": "known" }, { "text": "Over {settings.goal} steps", "quiet": true }],
+        "wide": [{ "figure": "reached", "label": "of {known} days" }, { "chart": "bars", "of": "days" }]
+      }
+    }
+  ],
+  "pages": {
+    "all": [
+      { "figure": "reached", "label": "of the past {known} days had more than {settings.goal} steps", "if": "days" },
+      { "text": "There are no steps to compare. Allow this plug-in to see them in its settings.", "unless": "days" },
+      { "title": "Each day", "chart": "bars", "of": "days", "as": "whole" },
+      { "rows": [["Best day", "{best|whole}"], ["Half of the days had more than", "{usual|whole}"]], "if": "days" },
+      { "title": "By month", "each": "months", "newest": true, "left": "{t|month}", "right": "{v|days}" }
+    ]
+  },
+  "sample": {
+    "day": "2026-09-26",
+    "diary": {
+      "steps": {
+        "2026-09-13": 10412, "2026-09-14": 6230, "2026-09-15": 8841, "2026-09-16": 5120, "2026-09-17": 9367, "2026-09-18": 7702, "2026-09-19": 12950,
+        "2026-09-20": 11084, "2026-09-21": 6918, "2026-09-22": 8455, "2026-09-23": 4876, "2026-09-24": 9930, "2026-09-25": 8210, "2026-09-26": 9120
+      }
+    }
+  }
+}

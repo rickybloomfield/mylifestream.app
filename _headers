@@ -1,0 +1,15 @@
+/*
+  Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Strict-Transport-Security: max-age=31536000
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+/plugins.json
+  Cache-Control: public, max-age=3600
+/p/europe-90.lifestreamplugin
+  Content-Type: application/json
+/p/national-parks.lifestreamplugin
+  Content-Type: application/json
+/make/life-stream-plugin/*
+  Content-Type: text/plain; charset=utf-8

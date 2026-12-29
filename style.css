@@ -1,0 +1,47 @@
+/* The app's own colors: river mist by day, deep water by night. And its three voices: names are wide, numbers tall and narrow. Apple's devices have both in the system's own typeface. */
+:root{color-scheme:light dark;--ground:light-dark(#e9efed,#0b171c);--surface:light-dark(#fff,#13242b);--ink:light-dark(#10242b,#edf4f3);--soft:light-dark(#4b5f67,#a3b7bd);--line:light-dark(#d8e2df,#22383f);--stream:light-dark(#0a6c83,#5cc9e2);--button:light-dark(#0b7f99,#157f97);--ember:light-dark(#c9491a,#ff8a57);--land:#0a5266;
+--face:system-ui,-apple-system,"Segoe UI Variable Display","Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+/* Safari colors the space above and below the page like its body. */
+body{margin:0;background:var(--land);color:var(--ink);font:17px/1.55 var(--face);overflow-x:clip}
+a{color:var(--stream);text-underline-offset:.18em}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--stream);outline-offset:3px;border-radius:8px}
+.in{max-width:1180px;margin:0 auto;padding:0 max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left))}
+.skip{position:absolute;left:16px;top:-60px;z-index:9;background:#fff;color:#0a5266;padding:12px 18px;border-radius:99px}.skip:focus{top:12px}
+
+/* The bar on top of every page. */
+.bar{position:relative;z-index:3;display:flex;align-items:center;gap:26px;padding-block:18px}
+.bar a{white-space:nowrap;color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:10px 0}.bar a:hover{text-decoration:underline}
+.bar .home{display:flex;align-items:center;gap:11px;margin-right:auto;font-weight:800;font-stretch:125%;font-size:17px}.home img{display:block;width:34px;height:34px}.bar .home:hover{text-decoration:none}
+
+header{background:var(--land);color:#fff;position:relative;overflow:hidden}
+header>svg{position:absolute;right:0;top:0;height:100%;width:min(62%,760px)}
+header .title{position:relative;padding-block:34px 62px}
+h1,h2{text-wrap:balance}h1{font-size:clamp(33px,5.6vw,56px);line-height:1.04;letter-spacing:-.012em;margin:0 0 16px;font-weight:800;font-stretch:125%;max-width:13ch}
+header p{margin:0;max-width:42ch;font-size:19px;color:#dcf0f4;text-wrap:pretty}
+body:has(.page){display:flex;flex-direction:column;min-height:100dvh}.page{background:var(--ground);flex:1}
+main.in{padding-block:52px 84px}section+section{margin-top:60px}
+h2{font-size:27px;line-height:1.14;margin:0 0 12px;font-weight:780;font-stretch:125%}h3{font-size:20px;line-height:1.2;margin:0 0 4px;font-weight:760;font-stretch:125%}
+p{margin:0 0 14px;max-width:64ch;text-wrap:pretty}.soft{color:var(--soft)}
+.button{display:inline-block;background:var(--button);color:#fff;font-weight:650;text-decoration:none;border-radius:99px;padding:13px 24px;margin:0 10px 12px 0}.button:hover{filter:brightness(1.08)}.button.quiet{background:var(--surface);color:var(--stream)}
+
+/* Plug-ins. */
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:22px}
+.list+section{margin-top:60px}
+.card{background:var(--surface);border-radius:28px;padding:22px;color:inherit;text-decoration:none;display:flex;flex-direction:column}.card p{margin:0;color:var(--soft)}.card .by{margin-top:auto;padding-top:14px;font-size:15px}
+.card img{display:block;width:100%;height:auto;margin-bottom:20px}.card:hover h3{text-decoration:underline;text-underline-offset:.18em}
+.stand-in{display:block;border-radius:22px;aspect-ratio:360/176;margin-bottom:20px;padding:20px;background:light-dark(#dfe9ea,#1b3038);color:var(--stream);font-size:30px;font-weight:800;font-stretch:125%;line-height:1.1}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:52px;align-items:start}
+.tiles{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin-bottom:42px}.tiles img{display:block;height:auto;max-width:100%}
+dl{margin:0;background:var(--surface);border-radius:26px;padding:6px 22px}dt{font-weight:650;padding-top:14px}dd{margin:0;padding-bottom:14px;color:var(--soft)}dd+dt{border-top:1px solid var(--line)}
+aside{background:var(--surface);border-radius:26px;padding:20px}aside p{font-size:15px;line-height:1.45;color:var(--soft);margin:14px 0 0}
+.code{display:block;width:100%;height:auto;background:#fff;border-radius:14px}
+.note{border-radius:26px;background:light-dark(#fbe3d3,#3a2418);padding:20px 22px;margin-bottom:28px}.note p:last-child{margin:0}
+ol{padding-left:1.3em;max-width:64ch}li{margin-bottom:10px}
+#inside{max-width:760px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border-radius:18px;padding:18px 20px;overflow-x:auto;font:14.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em}
+
+footer{background:var(--ground);border-top:1px solid var(--line);font-size:15px;color:var(--soft)}footer .in{display:flex;flex-wrap:wrap;gap:6px 26px;padding-block:22px 40px}footer a{padding:8px 0}
+[hidden]{display:none!important}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}header>svg{top:auto;bottom:0;width:100%;height:150px}header .title{padding-bottom:150px}aside{order:-1}.scan{display:none}.scan+p{margin-top:0}.bar{gap:18px}}
+@media(max-width:480px){.bar .make{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

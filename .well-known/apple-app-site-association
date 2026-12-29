@@ -1,0 +1,24 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "R26GJ8D22R.com.rickybloomfield.LifeStream"
+        ],
+        "components": [
+          {
+            "/": "/p/*.lifestreamplugin",
+            "exclude": true
+          },
+          {
+            "/": "/p/?*"
+          },
+          {
+            "/": "/add",
+            "#": "?*"
+          }
+        ]
+      }
+    ]
+  }
+}

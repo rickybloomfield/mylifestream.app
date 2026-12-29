@@ -1,0 +1,293 @@
+{
+  "format": 1,
+  "id": "com.example.air",
+  "version": 1,
+  "name": "Air You Breathed",
+  "summary": "How clean the air was on each day, wherever you were.",
+  "symbol": "aqi.medium",
+  "color": "teal",
+  "author": {
+    "name": "Example"
+  },
+  "credit": {
+    "text": "Data: Open-Meteo, CC BY 4.0",
+    "link": "https://open-meteo.com"
+  },
+  "needs": {
+    "internet": [
+      "air-quality-api.open-meteo.com"
+    ],
+    "sends": [
+      {
+        "field": "date",
+        "why": "To get the air of that day"
+      },
+      {
+        "field": "area",
+        "why": "To get the air where you were"
+      }
+    ]
+  },
+  "sources": {
+    "air": {
+      "for": "day",
+      "back": 30,
+      "url": "https://air-quality-api.open-meteo.com/v1/air-quality",
+      "query": {
+        "latitude": "{area.latitude}",
+        "longitude": "{area.longitude}",
+        "hourly": "us_aqi",
+        "start_date": "{day}",
+        "end_date": "{day}",
+        "timezone": "auto"
+      },
+      "every": "1d"
+    }
+  },
+  "values": {
+    "each": {
+      "from": "air",
+      "at": "$.hourly.us_aqi",
+      "days": 31,
+      "each": "average"
+    },
+    "today": {
+      "do": "last",
+      "of": "each"
+    },
+    "mean": {
+      "do": "average",
+      "of": "each"
+    },
+    "worst": {
+      "do": "max",
+      "of": "each"
+    },
+    "bad": {
+      "do": "filter",
+      "of": "each",
+      "where": {
+        "v": {
+          "over": 75
+        }
+      }
+    },
+    "badDays": {
+      "do": "count",
+      "of": "bad"
+    },
+    "word": {
+      "do": "band",
+      "of": "today.v",
+      "bands": [
+        [
+          50,
+          "Good"
+        ],
+        [
+          100,
+          "Fair"
+        ],
+        [
+          150,
+          "Poor for some"
+        ],
+        [
+          null,
+          "Unhealthy"
+        ]
+      ]
+    },
+    "tint": {
+      "do": "band",
+      "of": "today.v",
+      "bands": [
+        [
+          50,
+          "green"
+        ],
+        [
+          100,
+          "yellow"
+        ],
+        [
+          150,
+          "orange"
+        ],
+        [
+          null,
+          "red"
+        ]
+      ]
+    }
+  },
+  "tiles": [
+    {
+      "id": "air",
+      "places": [
+        "today",
+        "day"
+      ],
+      "opens": "month",
+      "sizes": {
+        "half": [
+          {
+            "figure": "{today.v|whole}",
+            "label": "{word} air",
+            "color": "tint"
+          }
+        ],
+        "square": [
+          {
+            "figure": "{today.v|whole}",
+            "label": "{word} air",
+            "color": "tint"
+          },
+          {
+            "chart": "bars",
+            "of": "each",
+            "color": "teal"
+          }
+        ],
+        "wide": [
+          {
+            "figure": "{today.v|whole}",
+            "label": "{word} air today",
+            "color": "tint"
+          },
+          {
+            "chart": "bars",
+            "of": "each",
+            "color": "teal"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": {
+    "month": [
+      {
+        "figure": "{today.v|whole}",
+        "label": "{word} air today",
+        "color": "tint"
+      },
+      {
+        "title": "The past 31 days, where you were",
+        "chart": "bars",
+        "of": "each",
+        "color": "teal"
+      },
+      {
+        "rows": [
+          [
+            "Average",
+            "{mean|whole}"
+          ],
+          [
+            "Worst day",
+            "{worst|whole}"
+          ],
+          [
+            "Days over 75",
+            "{badDays}"
+          ]
+        ]
+      },
+      {
+        "text": "The index goes from 0 to 500. Up to 50 is good.",
+        "quiet": true
+      }
+    ]
+  },
+  "sample": {
+    "day": "2026-09-26",
+    "answers": {
+      "air": {
+        "2026-09-15": {
+          "hourly": {
+            "us_aqi": [
+              38
+            ]
+          }
+        },
+        "2026-09-16": {
+          "hourly": {
+            "us_aqi": [
+              41
+            ]
+          }
+        },
+        "2026-09-17": {
+          "hourly": {
+            "us_aqi": [
+              44
+            ]
+          }
+        },
+        "2026-09-18": {
+          "hourly": {
+            "us_aqi": [
+              52
+            ]
+          }
+        },
+        "2026-09-19": {
+          "hourly": {
+            "us_aqi": [
+              61
+            ]
+          }
+        },
+        "2026-09-20": {
+          "hourly": {
+            "us_aqi": [
+              83
+            ]
+          }
+        },
+        "2026-09-21": {
+          "hourly": {
+            "us_aqi": [
+              97
+            ]
+          }
+        },
+        "2026-09-22": {
+          "hourly": {
+            "us_aqi": [
+              72
+            ]
+          }
+        },
+        "2026-09-23": {
+          "hourly": {
+            "us_aqi": [
+              55
+            ]
+          }
+        },
+        "2026-09-24": {
+          "hourly": {
+            "us_aqi": [
+              43
+            ]
+          }
+        },
+        "2026-09-25": {
+          "hourly": {
+            "us_aqi": [
+              39
+            ]
+          }
+        },
+        "2026-09-26": {
+          "hourly": {
+            "us_aqi": [
+              46
+            ]
+          }
+        }
+      }
+    }
+  }
+}

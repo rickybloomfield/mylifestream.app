@@ -246,7 +246,7 @@ Up to 8, each a list of up to 30 blocks: `"pages": { "all": [ … ] }`. The app 
 
 Each can also have a `title`, a `color` (a name or a value that has one), `if` and `unless`.
 
-In text, `{name}` is a value, `{latest.score}` a part of one, and `{x|form}` how it's written: `whole`, `percent`, `day`, `date`, `weekday`, `month`, `time`, `distance` (from meters), `temperature` (from degrees Celsius), `duration` (from seconds), `speed` (from meters a second), `energy` (from kilocalories) or `days`. The app writes these with the person's own units.
+In text, `{name}` is a value, `{latest.score}` a part of one, and `{x|form}` how it's written: `whole`, `percent`, `day`, `date`, `weekday`, `month`, `time`, `distance` (from meters), `temperature` (from degrees Celsius), `duration` (from seconds), `speed` (from meters a second), `energy` (from kilocalories) or `days`. The app writes these with the person's own units. It writes the distance of a swim in yards or meters by itself, also when it's added up from swims alone, and its speed as a pace for 100 of them. So use `distance` and `speed` there too, without a `unit`.
 
 ## Alerts
 

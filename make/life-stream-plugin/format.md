@@ -58,7 +58,7 @@ Each `why` is shown to the person, with 140 characters at most.
 
 | Field | What each entry has |
 |---|---|
-| `workoutDetails` | A workout: `name` (such as `Swimming`), `start`, `end`, `duration` (seconds), `from` (who recorded it), and often `distance` (meters), `speed` (meters a second), `energy` (kilocalories) and `heart` with `average`, `low`, `high`. `heart.line` has `t` and `v` for each minute, for the newest 60. Off at first. |
+| `workoutDetails` | A workout: `name` (such as `Swimming`), `start`, `end`, `duration` (seconds), `from` (who recorded it), and often `distance` (meters), `speed` (meters a second), `energy` (kilocalories) and `heart` with `average`, `low`, `high`. `heart.line` has `t` and `v` for each minute, for the newest 60. `heart.zones` has the time in each zone, the easiest first: `name` (`Zone 1`), `from` and `to` (beats a minute), `v` (seconds). A swim in a pool often also has `pool` (the length of one, in meters), `swimming` and `resting` (seconds), `strokes` with `stroke` (such as `Freestyle`), `distance`, `duration` and `speed`, and `lengths` for the newest 60, with `t`, `v` (speed in meters a second), `duration`, `distance`, `stroke` and often `heart`. Off at first. |
 | `nights` | The night to that day: `start`, `end`, `asleep`, `deep`, `rem`, `core`, `awake`, `latency` (all in seconds), `breaths` (a minute), `from`, `heart` like above with a reading for every five minutes, `stages` with `name`, `start`, `end` and `v` (seconds) for the newest 60, and `bedtime` with `early` and `late`, in minutes after midnight. Off at first. |
 | `stepsByHour` | `start`, `hour` (0 to 23), `v`. Off at first. |
 | `scoreParts` | What went into a score: `score` (`readiness` or `sleep`), `name`, `v` (out of 100). Off at first. |
@@ -149,7 +149,7 @@ Up to 80, each with a name. Every value comes from a source, from the diary, or 
 "each": { "do": "series", "of": "swims", "by": "heart.average" }
 ```
 
-Then `{ "chart": "line", "of": "each" }` shows one point for each swim, and `{ "chart": "line", "of": "latest.heart.line" }` the last one by the minute.
+Then `{ "chart": "line", "of": "each" }` shows one point for each swim, and `{ "chart": "line", "of": "latest.heart.line" }` the last one by the minute. `{ "chart": "bars", "of": "latest.lengths" }` shows how fast each length of it was.
 
 **From other values:** `{ "do": …, "of": … }`. `of` and `with` take the name of a value, a part of one such as `latest.score`, a setting such as `settings.goal`, or a number.
 

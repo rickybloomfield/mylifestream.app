@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "id": "com.example.reading-plan",
+  "version": 1,
+  "name": "Reading Plan",
+  "summary": "What to read this week, and the weeks you’ve finished.",
+  "symbol": "book",
+  "color": "indigo",
+  "author": { "name": "Example" },
+  "needs": { "opens": ["www.example.com"] },
+  "lists": {
+    "weeks": [
+      { "n": 1, "id": "w01", "dates": "Jan 4–10", "title": "Economy", "page": "walden/1", "days": "2027-01-04 2027-01-05 2027-01-06 2027-01-07 2027-01-08 2027-01-09 2027-01-10" },
+      { "n": 2, "id": "w02", "dates": "Jan 11–17", "title": "Reading, Sounds and Solitude", "page": "walden/2", "days": "2027-01-11 2027-01-12 2027-01-13 2027-01-14 2027-01-15 2027-01-16 2027-01-17" },
+      { "n": 3, "id": "w03", "dates": "Jan 18–24", "title": "The Ponds", "page": "walden/3", "days": "2027-01-18 2027-01-19 2027-01-20 2027-01-21 2027-01-22 2027-01-23 2027-01-24" },
+      { "n": 4, "id": "w04", "dates": "Jan 25–31", "title": "Spring", "page": "walden/4", "days": "2027-01-25 2027-01-26 2027-01-27 2027-01-28 2027-01-29 2027-01-30 2027-01-31" }
+    ]
+  },
+  "values": {
+    "total": { "do": "count", "of": "weeks" },
+    "now": { "do": "filter", "of": "weeks", "where": { "days": { "has": "{day}" } } },
+    "week": { "do": "first", "of": "now" },
+    "read": { "do": "checked", "of": "weeks", "by": "id" },
+    "finished": { "do": "filter", "of": "read", "where": { "checked": true } },
+    "done": { "do": "count", "of": "finished" },
+    "open": { "do": "filter", "of": "read", "where": { "checked": false } },
+    "missed": { "do": "filter", "of": "open", "where": { "n": { "under": "week.n" } } }
+  },
+  "tiles": [
+    {
+      "id": "week", "places": ["today"], "opens": "plan",
+      "sizes": {
+        "half": [{ "figure": "done", "label": "of {total} weeks" }],
+        "square": [{ "figure": "done", "label": "of {total} weeks" }, { "progress": "done", "of": "total" }, { "text": "{week.title}", "quiet": true }]
+      }
+    }
+  ],
+  "pages": {
+    "plan": [
+      { "figure": "done", "label": "of {total} weeks finished" },
+      { "title": "This week", "text": "{week.title}", "if": "week" },
+      { "link": "Open the chapter", "to": "https://www.example.com/{week.page}", "if": "week" },
+      { "text": "The plan has nothing for today.", "unless": "week" },
+      { "title": "Still open", "checklist": "missed", "left": "{title}", "right": "{dates}" },
+      { "title": "All weeks", "checklist": "read", "left": "{title}", "right": "{dates}" }
+    ]
+  },
+  "sample": { "day": "2027-01-20", "checked": { "read": { "w01": "2027-01-09" } } }
+}

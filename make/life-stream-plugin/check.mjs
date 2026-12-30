@@ -8,11 +8,11 @@ import { readFileSync } from 'node:fs'
 import { deflateRawSync } from 'node:zlib'
 import { pathToFileURL } from 'node:url'
 
-const Limit = { bytes: 262144, hosts: 5, sources: 10, values: 80, tiles: 8, pages: 8, blocks: 30, settings: 12, alerts: 5, lines: 3, rows: 50, tileRows: 5, days: 400, datedDays: 3660 }
+const Limit = { bytes: 262144, hosts: 5, sources: 10, values: 80, tiles: 8, pages: 8, blocks: 30, settings: 12, alerts: 5, lines: 3, rows: 50, tileRows: 5, boxes: 366, days: 400, datedDays: 3660, images: 10, imageBytes: 65536, imageSide: 1024 }
 const colors = ['teal', 'blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'brown', 'gray']
 const sizes = ['half', 'strip', 'square', 'tall', 'wide', 'large']
 const forms = ['whole', 'percent', 'day', 'date', 'weekday', 'month', 'time', 'distance', 'temperature', 'duration', 'speed', 'energy', 'days']
-const steps = ['count', 'sum', 'average', 'median', 'min', 'max', 'first', 'last', 'add', 'subtract', 'multiply', 'divide', 'round', 'change', 'usual', 'group', 'filter', 'sort', 'band', 'join', 'series', 'together', 'visited', 'within', 'ahead', 'same']
+const steps = ['count', 'sum', 'average', 'median', 'min', 'max', 'first', 'last', 'add', 'subtract', 'multiply', 'divide', 'round', 'change', 'usual', 'group', 'filter', 'sort', 'band', 'join', 'series', 'together', 'visited', 'within', 'ahead', 'same', 'checked']
 const matching = ['visits', 'countries']
 const daily = ['distance', 'active', 'places', 'temperature', 'steps', 'sleep', 'workouts', 'daylight', 'hrv', 'restingHeart', 'water', 'mindfulness', 'readiness', 'sleepScore', 'stress', 'energy', 'restored', 'warmth']
 const dated = ['workoutDetails', 'nights', 'stepsByHour', 'scoreParts', 'tags', 'journeys', 'exactVisits', 'trips', 'weather', 'logs', 'measures', 'titles', 'journal', 'meetings', 'meetingPeople', 'stressTimes']
@@ -66,6 +66,12 @@ function path(text) {
   return r.length <= 20 ? r : undefined
 }
 const head = p => p?.[0]?.name
+/** What a check is kept under. Nothing when there's nothing that could tell this thing from others. */
+function key(x, by) {
+  if (!isObject(x)) return
+  const v = by.reduce((v, s) => typeof s === 'number' ? Array.isArray(v) ? v[s] : undefined : s.name && isObject(v) ? v[s.name] : undefined, x)
+  return isText(v) ? v && v.length <= 200 ? v : undefined : typeof v === 'number' ? String(v) : undefined
+}
 /** The parts in braces of a text. Nothing when a brace isn't closed or can't be read. */
 function text(s) {
   if (!isText(s)) return
@@ -88,6 +94,37 @@ function sent(p, span) {
   const w = n.join('.')
   return (span === 'month' ? ['month', 'month.first', 'month.last'] : ['day', 'day.next', 'day.before', 'day.weekAgo', 'day.monthAgo', 'day.quarterAgo', 'day.yearAgo']).includes(w) ? 'date' : undefined
 }
+/** The width and height of a PNG or JPEG. Nothing when the file isn't whole. */
+function imageSize(b, kind) {
+  if (kind === 'png') {
+    if (b.toString('latin1', 0, 8) !== '\x89PNG\r\n\x1a\n') return
+    for (let i = 8, size, hasPixels; i + 12 <= b.length;) {
+      const end = i + 8 + b.readUInt32BE(i), name = b.toString('latin1', i + 4, i + 8)
+      if (end + 4 > b.length || b.readUInt32BE(end) !== sumOf(b.subarray(i + 4, end))) return
+      if (!size) { if (name !== 'IHDR' || end !== i + 21 || !b.readUInt32BE(i + 8) || !b.readUInt32BE(i + 12)) return; size = [b.readUInt32BE(i + 8), b.readUInt32BE(i + 12)] }
+      if (name === 'IDAT') hasPixels = true
+      if (name === 'IEND') return hasPixels ? size : undefined
+      i = end + 4
+    }
+    return
+  }
+  if (b[0] !== 0xff || b[1] !== 0xd8) return
+  for (let i = 2, size; i + 4 <= b.length && b[i] === 0xff;) {
+    const mark = b[i + 1]
+    if (mark === 0xff) { i++; continue }
+    if (mark === 0xda) return b.indexOf('ffd9', i, 'hex') >= 0 ? size : undefined
+    const n = b.readUInt16BE(i + 2)
+    if (n < 2 || i + 2 + n > b.length) return
+    if (mark >= 0xc0 && mark <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(mark)) {
+      if (n < 7 || !b.readUInt16BE(i + 7) || !b.readUInt16BE(i + 5)) return
+      size = [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]
+    }
+    i += 2 + n
+  }
+}
+const sums = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n >>> 0 })
+const sumOf = b => { let c = 0xffffffff; for (const x of b) c = sums[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0 }
+
 const allTexts = x => isText(x) ? [x] : Array.isArray(x) ? x.flatMap(allTexts) : isObject(x) ? Object.values(x).flatMap(allTexts) : []
 const isDay = s => { if (!isText(s) || !/^\d{4}-\d\d-\d\d$/.test(s)) return false; const d = new Date(s + 'T00:00Z'); return !isNaN(d) && d.toISOString().startsWith(s) }
 
@@ -135,11 +172,12 @@ export function check(file) {
   const pathAt = (s, at) => { const p = path(s); if (!p) bad('path', at, 'Use a path such as $.results[*].name.'); return p }
   const names = 'Use letters, digits and _, starting with a letter.'
 
-  known(o, '', ['format', 'id', 'version', 'name', 'summary', 'symbol', 'color', 'author', 'credit', 'age', 'needs', 'settings', 'signIn', 'sources', 'values', 'lists', 'tiles', 'pages', 'alerts', 'adds', 'sample', '$schema'])
+  known(o, '', ['format', 'id', 'version', 'name', 'summary', 'symbol', 'icon', 'images', 'color', 'author', 'credit', 'age', 'needs', 'settings', 'signIn', 'sources', 'values', 'lists', 'tiles', 'pages', 'alerts', 'adds', 'sample', '$schema'])
   if (!isText(o.id) || !isID(o.id)) bad('id', 'id', 'Use small letters, digits, dots and dashes, such as com.example.tides.')
   if (!isWhole(o.version) || o.version < 1) bad('version', 'version', 'Use a whole number from 1. Each new version needs a higher one.')
   words(o, 'name', '', 30); words(o, 'summary', '', 160)
   if (!isText(o.symbol) || !/^[\p{L}\p{N}.]+$/u.test(o.symbol)) bad('symbol', 'symbol', 'Use the name of an SF Symbol, such as “leaf”.')
+  if (o.icon !== undefined && !(isText(o.icon) && isName(o.icon))) bad('name', 'icon', 'Name one of your images.')
   if (!colors.includes(o.color)) bad('color', 'color', `Use one of ${and(colors)}.`)
   if (isObject(o.author)) { known(o.author, 'author', ['name', 'site', 'privacy']); words(o.author, 'name', 'author', 40); address(o.author.site, 'author.site'); address(o.author.privacy, 'author.privacy') } else bad('author', 'author', 'Say who made it: "author": { "name": … }.')
   if (isObject(o.credit)) { known(o.credit, 'credit', ['text', 'link']); words(o.credit, 'text', 'credit', 80); address(o.credit.link, 'credit.link') }
@@ -150,6 +188,23 @@ export function check(file) {
   const hosts = servers(needs.internet, 'needs.internet'), opens = servers(needs.opens, 'needs.opens')
   const sends = asks(needs.sends, 'needs.sends', 'Only the date, a rough area and the plug-in’s own settings can be sent: "date", "area" or "settings.…".', f => f === 'date' || f === 'area' || (f.startsWith('settings.') && isName(f.slice(9))))
   const shows = asks(needs.shows, 'needs.shows', `This isn’t something a plug-in can see. There’s ${and(fields)}.`, f => fields.includes(f))
+
+  // Images inside the file.
+  const images = {}
+  if (o.images !== undefined && !isObject(o.images)) bad('images', 'images', 'This has to be an object with a name for each image.')
+  if (Object.keys(object(o.images)).length > Limit.images) bad('too-many', 'images', `There can be ${Limit.images} images at most.`)
+  for (const [k, j] of byName(object(o.images))) {
+    const at = `images.${k}`, m = object(j), kinds = ['png', 'jpeg'].filter(t => m[t] !== undefined), kind = kinds[0]
+    if (!isName(k)) bad('name', at, names)
+    known(m, at, ['png', 'jpeg', 'about'])
+    if (kinds.length !== 1 || !isText(m[kind])) { bad('image-data', at, 'Give it either "png" or "jpeg", with the file in base64.'); continue }
+    if (m.about === undefined) note('image-about', at, 'Say in "about" what the image shows, for people who can’t see it.'); else words(m, 'about', at, 160)
+    const data = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(m[kind]) ? Buffer.from(m[kind], 'base64') : Buffer.alloc(0), size = imageSize(data, kind)
+    if (!size) bad('image-data', `${at}.${kind}`, `This isn’t a whole ${kind.toUpperCase()} in base64. Let a program put the file in, and leave out anything in front of it, such as data:.`)
+    else if (data.length > Limit.imageBytes || Math.max(...size) > Limit.imageSide) bad('image-size', `${at}.${kind}`, `An image can have 64 KB and ${Limit.imageSide} pixels on each side at most.`)
+    else images[k] = size
+  }
+  const isImage = n => Object.hasOwn(images, n)
 
   // Settings.
   const settings = []
@@ -175,17 +230,27 @@ export function check(file) {
   // The sign-in.
   if (o.signIn !== undefined) {
     const s = object(o.signIn)
-    known(s, 'signIn', ['type', 'to', 'label', 'header', 'query', 'prefix', 'page', 'authorize', 'token', 'client', 'scopes'])
+    for (const k of ['secret', 'clientSecret', 'client_secret', 'password']) if (s[k] !== undefined) bad('key-inside', `signIn.${k}`, 'Everyone could read this here. Use "ownClient" or "type": "password", so that people enter their own.')
+    const own = { key: ['label', 'header', 'query', 'prefix', 'page'], password: ['user', 'label', 'page'], oauth: ['authorize', 'token', 'client', 'ownClient', 'secretIn', 'scopes', 'page'] }
+    if (isText(s.type) && Object.hasOwn(own, s.type)) known(s, 'signIn', ['type', 'to', ...own[s.type]])
     if (!hosts.includes(s.to)) bad('sign-in-host', 'signIn.to', 'This has to be one of the servers in needs.internet. No other gets the sign-in.')
     if (s.type === 'key') {
       if (isText(s.header) === isText(s.query)) bad('sign-in', 'signIn', 'Say where the key goes: either in a "header" or in the "query".')
       if (isText(s.header) && (!/^[\p{L}\p{N}-]*$/u.test(s.header) || ['cookie', 'host', 'content-length'].includes(s.header.toLowerCase()))) bad('sign-in', 'signIn.header', 'This can’t be used as a header.')
       address(s.page, 'signIn.page')
     } else if (s.type === 'oauth') {
-      const a = address(s.authorize, 'signIn.authorize'), t = address(s.token, 'signIn.token')
-      if (!a || !t || !s.client) bad('sign-in', 'signIn', 'OAuth needs "authorize", "token" and "client".')
-      else if (t.hostname !== s.to && !hosts.includes(t.hostname)) bad('sign-in-host', 'signIn.token', 'This server has to be in needs.internet, too.')
-    } else bad('sign-in', 'signIn.type', 'Use key or oauth.')
+      const a = address(s.authorize, 'signIn.authorize'), t = address(s.token, 'signIn.token'), isOwn = s.ownClient === true
+      address(s.page, 'signIn.page')
+      if (!a || !t || !(isOwn || isText(s.client) && s.client)) bad('sign-in', 'signIn', 'OAuth needs "authorize", "token", and either "client" or "ownClient": true.')
+      else {
+        if (isOwn && s.client !== undefined) bad('sign-in', 'signIn.client', 'With "ownClient", people enter their own. Leave this out.')
+        if (s.secretIn !== undefined && !(isOwn && ['body', 'header'].includes(s.secretIn))) bad('sign-in', 'signIn.secretIn', 'Use body or header, and only with "ownClient".')
+        if (t.hostname !== s.to && !hosts.includes(t.hostname)) bad('sign-in-host', 'signIn.token', 'This server has to be in needs.internet, too.')
+      }
+    } else if (s.type === 'password') {
+      for (const k of ['user', 'label']) if (s[k] !== undefined) words(s, k, 'signIn', 40)
+      address(s.page, 'signIn.page')
+    } else bad('sign-in', 'signIn.type', 'Use key, password or oauth.')
   }
 
   // Sources.
@@ -233,6 +298,8 @@ export function check(file) {
     if (!p || !head(p)) return bad('step-field', at, 'Use the name of a value, or a number.')
     if (head(p) === 'settings') v.settings.push(p[1]?.name ?? ''); else if (head(p) !== 'day') v.needs.push(head(p))
   }
+  /** What's in the words of a condition decides what's left just as much as a number does. */
+  const inWords = (x, v) => { for (const t of (Array.isArray(x) ? x : [x]).filter(isText)) for (const p of text(t)) if (head(p.path) === 'settings') v.settings.push(p.path[1]?.name ?? ''); else if (head(p.path) !== 'day') v.needs.push(head(p.path)) }
   const isFill = x => isText(x) ? text(x) !== undefined : x === null || typeof x !== 'object'
   const step = (s, at, v) => {
     if (!steps.includes(s.do)) return bad('step', `${at}.do`, `There’s ${and(steps)}.`)
@@ -260,8 +327,8 @@ export function check(file) {
           if (!path(k)) { bad('path', `${at}.where.${k}`, 'This path can’t be read.'); continue }
           const one = isObject(w) && Object.keys(w).length === 1 ? Object.entries(w)[0] : undefined, all = x => Array.isArray(x) ? x : [x]
           if (one && ['over', 'under'].includes(one[0])) operand(one[1], `${at}.where.${k}`, v)
-          else if (one?.[0] === 'not' && all(one[1]).every(isFill) || one?.[0] === 'has' && isText(one[1]) && isFill(one[1])) { /* fine */ }
-          else if (!isObject(w) && all(w).every(isFill)) all(w).filter(isText).forEach(t => v.texts.push([text(t), `${at}.where`]))
+          else if (one?.[0] === 'not' && all(one[1]).every(isFill) || one?.[0] === 'has' && isText(one[1]) && isFill(one[1])) inWords(one[1], v)
+          else if (!isObject(w) && all(w).every(isFill)) inWords(w, v)
           else bad('step-field', `${at}.where.${k}`, 'Use something to compare with, a list of such things, or { "not": … }, { "over": … }, { "under": … } or { "has": … }.')
         }
         break
@@ -282,13 +349,15 @@ export function check(file) {
         own.push('with', 'by', 'and')
         if (listed.includes(s.with)) v.diary.push(s.with); else bad('diary-field', `${at}.with`, 'Use a list from the diary, such as medications.')
         pathAt(s.by, `${at}.by`); if (s.and !== undefined) pathAt(s.and, `${at}.and`)
+        break
+      case 'checked': own.push('by'); v.by = pathAt(s.by, `${at}.by`)
     }
     known(s, at, own)
   }
   if (!Object.keys(object(o.values)).length) bad('values', 'values', 'A plug-in needs at least one value to show.')
   if (Object.keys(object(o.values)).length > Limit.values) bad('too-many', 'values', `There can be ${Limit.values} values at most.`)
   for (const [name, j] of byName(object(o.values))) {
-    const at = `values.${name}`, s = object(j), v = { needs: [], diary: [], settings: [], texts: [] }
+    const at = `values.${name}`, s = object(j), v = { needs: [], diary: [], settings: [], do: s.do, of: path(s.of), hasSetting: [s.of, s.with].some(x => head(path(x)) === 'settings') }
     if (!isName(name) || ['settings', 'day', 'item', 'diary'].includes(name)) bad('name', at, `${names} The names settings, day, item and diary are taken.`)
     if (isText(s.from)) {
       known(s, at, ['from', 'at', 'times', 'days', 'all', 'each'])
@@ -308,6 +377,20 @@ export function check(file) {
     } else if (s.do !== undefined) step(s, at, v)
     else bad('value', at, 'Say where it comes from: "from", "diary" or "do".')
     values[name] = v
+  }
+
+  /** The address of a link with values in it. The server has to be there word for word, as in a request. */
+  const linkTo = (s, at) => {
+    const t = filled(s, at); if (!t) return
+    const h = s.startsWith('https://') ? /^[^/?#]*/.exec(s.slice(8))[0] : ''
+    let u; try { u = new URL(s.replace(/\{[^}]*\}/g, 'x')) } catch { /* told below */ }
+    if (!isServer(h) || u?.hostname !== h) return bad('address', at, 'Use a whole address that starts with https:// and the name of a server. Only what comes after that can have parts in braces.')
+    if (![...hosts, ...opens].includes(h)) bad('link-host', at, `${h} has to be in needs.opens.`)
+    for (const p of t) {
+      if (p.form !== undefined) bad('link-part', at, `{${p.written}} can only be in an address as it is, without a way to write it.`)
+      if (head(p.path) === 'settings') bad('link-part', at, `{${p.written}} can’t be in an address, because someone filled it in.`)
+    }
+    return t
   }
 
   // What's shown. Whether the values are there is told at the end, once everything was read.
@@ -344,6 +427,13 @@ export function check(file) {
       if (b.limit !== undefined && !(isWhole(b.limit) && b.limit >= 1 && b.limit <= most)) bad('block-limit', `${at}.limit`, `Use a whole number up to ${most}.`)
       if (b.left === undefined) return bad('block-left', `${at}.left`, 'Say what each row starts with.')
       for (const k of ['left', 'right', 'under']) filled(b[k], `${at}.${k}`)
+    } else if (b.checklist !== undefined) {
+      own.push('checklist', 'limit', 'left', 'right', 'under'); if (size) bad('block-checklist', at, 'Checklists only go on pages. A tile opens its page.')
+      if (!isText(b.checklist) || !isName(b.checklist)) return bad('block-of', `${at}.checklist`, 'Name the value it shows, made with "checked".')
+      if (b.limit !== undefined && !(isWhole(b.limit) && b.limit >= 1 && b.limit <= Limit.boxes)) bad('block-limit', `${at}.limit`, `Use a whole number up to ${Limit.boxes}.`)
+      if (b.left === undefined) return bad('block-left', `${at}.left`, 'Say what each row starts with.')
+      for (const k of ['left', 'right', 'under']) filled(b[k], `${at}.${k}`)
+      use.checklist = b.checklist
     } else if (b.rows !== undefined) {
       own.push('rows'); if (isSmall) room('Rows')
       const pairs = Array.isArray(b.rows) ? b.rows.filter(r => Array.isArray(r) && r.length === 2 && r.every(text)) : []
@@ -354,14 +444,21 @@ export function check(file) {
       if (!named('picture', 'Name the value that has the picture’s address.')) return
       said('about'); use.picture = b.picture
       if (b.about === undefined) note('picture-about', at, 'Say in "about" what the picture shows, for people who can’t see it.')
+    } else if (b.image !== undefined) {
+      own.push('image'); if (size === 'half') room('An image')
+      const h = isText(b.image) ? head(path(b.image)) : undefined
+      if (!h || !isName(h)) return bad('block-of', `${at}.image`, 'Name one of your images, or the value that has its name.')
+      use.image = b.image
     } else if (b.link !== undefined) {
       own.push('link', 'to'); if (size) bad('block-link', at, 'Links only go on pages. A tile opens its page.')
       said('link'); use.link = true
-      if (isText(b.to) && isName(b.to)) { use.names.push(b.to); use.link = b.to }
+      const h = isText(b.to) ? head(path(b.to)) : undefined
+      if (h && (isName(b.to) || Object.hasOwn(lists, h) || Object.hasOwn(object(o.values), h))) { use.names.push(h); use.link = b.to }
       else if (b.to === undefined || b.to === '') bad('block-link', `${at}.to`, 'Say where it goes.')
+      else if (isText(b.to) && b.to.includes('{')) { use.to = linkTo(b.to, `${at}.to`); if (use.to) use.texts.push(use.to) }
       else { const u = address(b.to, `${at}.to`); if (u && ![...hosts, ...opens].includes(u.hostname)) bad('link-host', `${at}.to`, `${u.hostname} has to be in needs.opens.`) }
     } else if (b.text !== undefined) { own.push('text', 'quiet'); said('text') }
-    else return note('block', at, 'This version doesn’t know this block, so it’s left out. There’s figure, progress, ring, text, chart, each, rows, picture and link.')
+    else return note('block', at, 'This version doesn’t know this block, so it’s left out. There’s figure, progress, ring, text, chart, each, rows, checklist, picture, image and link.')
     known(b, at, own)
     later.push({ b, use, size, when, place })
   }
@@ -399,16 +496,27 @@ export function check(file) {
   })
   const sample = o.sample
   if (!isObject(sample)) bad('sample-missing', 'sample', 'Add made-up data for each source, so that a preview needs no account.')
-  else { known(sample, 'sample', ['day', 'settings', 'answers', 'diary']); if (!isDay(sample.day)) bad('sample-day', 'sample.day', 'Say which day it is in the sample, such as 2026-07-12.') }
+  else { known(sample, 'sample', ['day', 'settings', 'answers', 'diary', 'checked']); if (!isDay(sample.day)) bad('sample-day', 'sample.day', 'Say which day it is in the sample, such as 2026-07-12.')
+    for (const [n, v] of byName(object(sample.checked))) if (!isObject(v) || !Object.values(v).every(isDay)) bad('sample-entry', `sample.checked.${n}`, 'Give each one that’s checked off its day, such as { "w01": "2026-07-12" }.')
+  }
   if (!isFine()) return done()
 
   // Whether it all fits together.
-  const has = n => Object.hasOwn(values, n), isSetting = s => settings.includes(s)
+  const isValue = n => Object.hasOwn(values, n), has = n => isValue(n) || Array.isArray(Object.hasOwn(lists, n) ? lists[n] : undefined), isSetting = s => settings.includes(s)
   const isThere = s => s.startsWith('settings.') ? isSetting(s.slice(9)) : has(head(path(s)) ?? '')
-  const parts = (t, at) => { for (const p of t ?? []) { const h = head(p.path) ?? ''; if (h === 'settings') { if (!isThere(p.written)) bad('setting-missing', at, `There’s no setting ${p.written}.`) } else if (h !== 'day' && !has(h)) bad('value-missing', at, `There’s no value called ${h}.`) } }
-  const basis = name => { const seen = new Set(), open = [name], r = new Set(); while (open.length) { const n = open.pop(); if (seen.has(n) || !has(n)) continue; seen.add(n); values[n].diary.forEach(f => r.add(f)); open.push(...values[n].needs) } return r }
+  const parts = (t, at) => { for (const p of t ?? []) { const h = head(p.path) ?? ''; if (h === 'settings') { if (!isThere(p.written)) bad('setting-missing', at, `There’s no setting ${p.written}.`) } else if (h !== 'day' && !has(h)) bad('value-missing', at, `There’s no value or list called ${h}.`) } }
+  /** Everything a value is made from, and itself. */
+  const reach = name => { const seen = new Set(), open = [name]; while (open.length) { const n = open.pop(); if (seen.has(n) || !isValue(n)) continue; seen.add(n); open.push(...values[n].needs) } return [...seen].map(n => values[n]) }
+  const basis = name => new Set(reach(name).flatMap(v => v.diary)), goesByChecks = name => reach(name).some(v => v.do === 'checked'), hasSetting = name => reach(name).some(v => v.hasSetting)
+  /** Whether a checklist gets its boxes from there. Filtering and sorting leave the entries as they are. */
+  const hasBoxes = name => { const seen = new Set(); for (let n = name; !seen.has(n) && isValue(n); n = head(values[n].of)) { seen.add(n); if (values[n].do === 'checked') return true; if (!['filter', 'sort', 'first', 'last'].includes(values[n].do) || values[n].of?.length !== 1) return false } return false }
 
-  const wasSent = new Set()
+  // An image that nothing shows only makes the file larger.
+  if (o.icon !== undefined) { if (!isImage(o.icon)) bad('image-missing', 'icon', `There’s no image called ${o.icon}.`); else if (images[o.icon][0] !== images[o.icon][1]) note('icon-shape', 'icon', 'It isn’t square, so its longer sides are cut off.') }
+  const drawn = later.map(l => l.use.image).filter(isText)
+  if (drawn.every(isImage)) for (const n of Object.keys(images).sort()) if (n !== o.icon && !drawn.includes(n)) note('unused', `images.${n}`, `${n} is never shown.`)
+
+  const askedToSignIn = [o.signIn?.to, o.signIn?.type === 'oauth' ? new URL(o.signIn.token).hostname : undefined], wasSent = new Set()
   for (const [n, s] of byName(sources)) {
     let hasDate = false
     for (const p of s.parts) {
@@ -421,29 +529,37 @@ export function check(file) {
     if (s.span !== 'now' && !hasDate) note('source-same', `sources.${n}`, `It’s for each ${s.span}, but no date is in the request.`)
   }
   for (const s of sends) if (!wasSent.has(s)) note('unused', 'needs.sends', `${s} is never sent.`)
-  for (const h of hosts) if (!Object.values(sources).some(s => s.server === h) && o.signIn?.to !== h && !later.some(l => l.use.picture)) note('unused', 'needs.internet', `${h} is never asked.`)
+  for (const h of hosts) if (!Object.values(sources).some(s => s.server === h) && !askedToSignIn.includes(h) && !later.some(l => l.use.picture)) note('unused', 'needs.internet', `${h} is never asked.`)
 
   const used = new Set()
   for (const [n, v] of byName(values)) {
     v.diary.forEach(f => used.add(f))
-    for (const x of v.needs) if (!has(x)) bad('value-missing', `values.${n}`, `There’s no value called ${x}.`)
+    for (const x of v.needs) if (!has(x)) bad('value-missing', `values.${n}`, `There’s no value or list called ${x}.`)
+    if (v.do === 'checked' && v.of?.length === 1 && !isValue(head(v.of)) && has(head(v.of))) {
+      // A check would be lost, or be on several at once.
+      const all = lists[head(v.of)], keys = all.map(e => key(e, v.by)).filter(k => k !== undefined)
+      if (!keys.length || keys.length !== all.length || new Set(keys).size !== keys.length) bad('list-keys', `lists.${head(v.of)}`, 'Each needs something of its own at the path in "by", as text or a number. A check is kept under that.')
+    }
     for (const s of v.settings) if (!isSetting(s)) bad('setting-missing', `values.${n}`, 'There’s no setting with this name.')
-    for (const [t, at] of v.texts) parts(t, at)
-    const seen = new Set(), open = [...v.needs]; while (open.length) { const x = open.pop(); if (x === n) { bad('circle', `values.${n}`, 'It’s made from itself.'); break } if (!seen.has(x) && has(x)) { seen.add(x); open.push(...values[x].needs) } }
+    const seen = new Set(), open = [...v.needs]; while (open.length) { const x = open.pop(); if (x === n) { bad('circle', `values.${n}`, 'It’s made from itself.'); break } if (!seen.has(x) && isValue(x)) { seen.add(x); open.push(...values[x].needs) } }
   }
   for (const f of [...used].sort()) if (!shows.includes(f)) bad('shows-undeclared', 'needs.shows', `It uses ${f}. Say so here, with a reason.`)
   for (const f of [...shows].sort()) if (!used.has(f)) note('unused', 'needs.shows', `${f} is never used.`)
 
   for (const { b, use, size, when, place } of later) {
     const conditions = [b.if, b.unless].filter(isText)
-    for (const n of conditions) if (!isThere(n)) bad('value-missing', place, `There’s no value called ${n}.`)
-    if (isText(b.color) && !colors.includes(b.color) && !has(b.color)) bad('color', place, `${b.color} is neither a color nor a value.`)
-    for (const n of use.names) if (n !== 'settings' && !has(n)) bad('value-missing', place, `There’s no value called ${n}.`)
+    for (const n of conditions) if (!isThere(n)) bad('value-missing', place, `There’s no value or list called ${n}.`)
+    if (isText(b.color) && !colors.includes(b.color) && !isValue(b.color)) bad('color', place, `${b.color} is neither a color nor a value.`)
+    for (const n of use.names) if (n !== 'settings' && !(use.picture ? isValue(n) : has(n))) bad('value-missing', place, `There’s no value or list called ${n}.`)
+    if (use.checklist) { if (!has(use.checklist)) bad('value-missing', place, `There’s no value called ${use.checklist}.`); else if (!hasBoxes(use.checklist)) bad('block-checklist', place, `${use.checklist} has no boxes. Use a value made with "checked", or what filter, sort, first or last leave of one.`) }
     for (const t of use.texts) parts(t, place)
-    const fromDiary = l => l.some(n => basis(head(path(n)) ?? '').size)
-    // One picture for few steps and another for many would tell its server which it was.
-    if (use.picture && fromDiary([use.picture, ...conditions, ...tiles.map(t => size && t.if).filter(isText)])) bad('picture-diary', place, 'Nothing from the diary may decide which picture is loaded.')
-    if (use.link && fromDiary([use.link, ...conditions].filter(isText))) bad('link-diary', place, 'Nothing from the diary may decide where a link goes.')
+    const fromDiary = n => basis(head(path(n)) ?? '').size > 0
+    // One picture for few steps and another for many would tell its server which it was. A check would do the same, and a picture loads without anyone asking for it.
+    if (use.image && !isImage(use.image) && !isThere(use.image)) bad('image-missing', place, `There’s no image called ${use.image}, and no value either.`)
+    if (use.picture && [use.picture, ...conditions, ...tiles.map(t => size && t.if).filter(isText)].some(n => fromDiary(n) || goesByChecks(head(path(n)) ?? ''))) bad('picture-diary', place, 'Nothing from the diary and nothing that’s checked off may decide which picture is loaded.')
+    const inside = [...new Set((use.to ?? []).map(p => head(p.path) ?? ''))].sort()
+    if (use.link && ([use.link, ...conditions].filter(isText).some(fromDiary) || inside.some(n => basis(n).size))) bad('link-diary', place, 'Nothing from the diary may decide where a link goes.')
+    for (const n of inside) if (hasSetting(n)) bad('link-part', place, `${n} has a setting in it, and what someone filled in can’t be in an address.`)
   }
   tiles.forEach((t, i) => {
     if (!isText(t.opens)) note('tile-opens', `tiles[${i}]`, 'Name the page it opens. Without one, it only opens what the app itself says about the plug-in.'); else if (!Object.hasOwn(object(o.pages), t.opens)) bad('page-missing', `tiles[${i}].opens`, `There’s no page called ${t.opens}.`)
@@ -458,6 +574,8 @@ export function check(file) {
     if (!has(l.each)) bad('value-missing', `adds[${i}].each`, `There’s no value called ${l.each}.`)
     else if (!basis(l.each).has('visits')) bad('adds-visit', `adds[${i}].each`, 'This has to come from "together", so that the app knows which visit it’s about.')
   })
+  for (const n of Object.keys(values).sort()) if (values[n].do === 'checked' && !isObject(object(sample.checked)[n])) bad('sample-missing', `sample.checked.${n}`, 'Say what’s checked off in the sample, such as { "w01": "2026-07-12" }.')
+  for (const n of Object.keys(object(sample.checked)).sort()) if (values[n]?.do !== 'checked') note('unused', `sample.checked.${n}`, `${n} isn’t a value made with "checked".`)
   for (const n of Object.keys(sources).sort()) if (!Object.keys(object(object(sample.answers)[n])).length) bad('sample-missing', `sample.answers.${n}`, 'Add a made-up answer for this source.')
   for (const f of [...used].sort()) if (object(sample.diary)[f] === undefined || object(sample.diary)[f] === null) bad('sample-missing', `sample.diary.${f}`, 'Add made-up data for this.')
     else if (dated.includes(f) && !(Array.isArray(sample.diary[f]) && sample.diary[f].every(e => isDay((isText(e?.day) ? e.day : isText(e?.start) ? e.start : '').slice(0, 10))))) bad('sample-entry', `sample.diary.${f}`, 'Use a list, and give each thing in it a "day", such as 2026-07-12.')
@@ -479,7 +597,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (wants('--link')) {
         const l = link(file)
         console.log(l); console.error(`${l.length} characters. ${l.length <= 2331 ? 'It fits in a QR code that a phone can read from a screen.' : 'That’s too much for a QR code. Send the link or the file.'}`)
-      } else console.log(`${plugin.name} is fine.\nIt sees:\n${why(plugin.needs?.shows)}\nIt sends, to ${plugin.needs?.internet?.join(', ') || 'nobody'}:\n${why(plugin.needs?.sends)}`)
+      } else console.log(`${plugin.name} is fine.\nIt sees:\n${why(plugin.needs?.shows)}\nIt sends, to ${plugin.needs?.internet?.join(', ') || 'nobody'}:\n${why(plugin.needs?.sends)}${plugin.signIn ? `\nPeople sign in with ${{ key: 'a key', password: 'a user name and a password' }[plugin.signIn.type] ?? (plugin.signIn.ownClient ? 'OAuth, after registering an app of their own that returns to lifestream://plugin' : 'OAuth')}.` : ''}${Object.values(plugin.values).some(v => v?.do === 'checked') ? '\nIt remembers what’s checked off, on the device only.' : ''}`)
     }
   }
   process.exit(plugin ? 0 : 1)

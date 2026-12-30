@@ -11,7 +11,8 @@ One JSON object in UTF-8, 256 KB at most. Unknown fields are ignored with a warn
 | `version` | required | A whole number from 1. Each new version needs a higher one. |
 | `name` | required | 30 characters at most. |
 | `summary` | required | One sentence, 160 characters at most. |
-| `symbol` | required | The name of an SF Symbol, such as `leaf`. |
+| `symbol` | required | The name of an SF Symbol, such as `leaf`. It's also used where an icon doesn't fit. |
+| `icon`, `images` | | Images inside the file, below, and which of them stands for the plug-in. |
 | `color` | required | `teal`, `blue`, `indigo`, `purple`, `pink`, `red`, `orange`, `yellow`, `green`, `brown` or `gray`. The app has each for light and dark. |
 | `author` | required | `{ "name": …, "site": …, "privacy": … }`. Only `name` is needed. |
 | `credit` | | `{ "text": …, "link": … }` for the source of the data, if it asks for that. |
@@ -19,7 +20,30 @@ One JSON object in UTF-8, 256 KB at most. Unknown fields are ignored with a warn
 | `needs` | | What it asks for, below. |
 | `settings`, `signIn`, `sources`, `values`, `lists`, `tiles`, `pages`, `alerts`, `adds`, `sample` | | Below. |
 
-Names of settings, sources, values, tiles and pages have letters, digits and `_`, start with a letter, and have 40 characters at most.
+Names of images, settings, sources, values, lists, tiles and pages have letters, digits and `_`, start with a letter, and have 40 characters at most.
+
+## Images
+
+Up to 10 PNG or JPEG files, in the plug-in itself. Nothing is loaded for them, so they work without the internet, and anything may decide which one is shown, also the diary and what's checked off.
+
+```json
+"images": { "badge": { "png": "iVBORw0KGgo…", "about": "The team's badge" } },
+"icon": "badge"
+```
+
+- `png` or `jpeg`: the file in base64, without `data:` in front. Each can have 64 KB and 1,024 pixels on a side at most. SVG doesn't work.
+- `about`: what it shows, for people who can't see it. 160 characters at most.
+- `icon`: one of them for the round icon in the settings, on the page where someone adds the plug-in, and at the top of its tiles. Make it square, about 180 by 180 pixels, and simple enough to be read at 16 points. What's see-through in it shows the plug-in's color. The `symbol` stays required.
+- `{ "image": "badge" }` shows one in a tile or on a page. It's drawn at half as many points as it has pixels at most, so 200 by 200 pixels are 100 by 100 points, and smaller where there's less room.
+- `{ "image": "team.badge" }` takes the name out of a value. So each entry of a list can have its own, such as `{ "name": "Hawks", "badge": "hawks" }`. It's left out when there's no image with that name.
+
+Never write base64 yourself, because one wrong letter makes it unreadable. Let a program put the file in, such as:
+
+```sh
+node -e 'const fs = require("fs"), [f, name, image, about] = process.argv.slice(1), p = JSON.parse(fs.readFileSync(f)); (p.images ??= {})[name] = { [/\.png$/i.test(image) ? "png" : "jpeg"]: fs.readFileSync(image).toString("base64"), about }; fs.writeFileSync(f, JSON.stringify(p, null, 2))' plugin.json badge badge.png "The team's badge"
+```
+
+Images make the file larger by a third more than they have. A plug-in with more than about 1 KB of them doesn't fit in a QR code anymore, and has to be shared as a file. So use one only where a symbol won't do, make it as small as it can be, and only use what the person may use.
 
 ## What it needs
 
@@ -122,17 +146,46 @@ An answer has to be JSON with 1 MB at most. Everything a plug-in keeps has 5 MB 
 
 ### A sign-in
 
-Never put a key into the file. Everyone could read it. With `signIn`, people use their own, and the app keeps it in the Keychain.
+Never put a key, a password or a secret into the file. Everyone could read it. With `signIn`, people enter their own in the plug-in's settings. The app keeps it in the Keychain of that device, and sends it only to the server in `to`, which has to be in `needs.internet`. A plug-in can have one sign-in, in one of these ways:
+
+**A key:**
 
 ```json
 "signIn": { "type": "key", "to": "api.example.com", "label": "API key", "header": "Authorization", "prefix": "Bearer ", "page": "https://example.com/keys" }
 ```
 
-Use `query` instead of `header` if the key goes there. For OAuth with PKCE: `{ "type": "oauth", "to": …, "authorize": …, "token": …, "client": …, "scopes": […] }`, with `lifestream` as the scheme of the redirect.
+Use `query` instead of `header` if the key goes there. `page` is where people get one, here and below.
+
+**A user name and a password**, sent as HTTP Basic:
+
+```json
+"signIn": { "type": "password", "to": "cloud.example.com", "user": "Email", "label": "App password", "page": "https://example.com/app-passwords" }
+```
+
+`user` and `label` say what the two fields are called. They're “User name” and “Password” when left out. If the service has passwords just for apps, ask for one of those, and make `page` the place where people get it. Some services take a key this way, as the user name or the password. Then say so in `user` and `label`. Both fields have to be filled in.
+
+**OAuth** with PKCE, for a service where the maker of the plug-in has registered an app that needs no secret:
+
+```json
+"signIn": { "type": "oauth", "to": "api.example.com", "authorize": "https://example.com/authorize", "token": "https://api.example.com/token", "client": "life-stream-tides", "scopes": ["read"] }
+```
+
+**OAuth with an app of their own**, when the service wants a secret. Everyone registers an app there and enters its ID and secret. The page in `authorize` gets the ID, and only the server in `token` gets the secret:
+
+```json
+"signIn": { "type": "oauth", "to": "api.example.com", "authorize": "https://example.com/authorize", "token": "https://api.example.com/token", "ownClient": true, "scopes": ["read"], "page": "https://example.com/developers" }
+```
+
+- The address to return to is always `lifestream://plugin`. The app shows it to people, so that they can enter it where they register. A service that only takes addresses starting with `https://` doesn't work.
+- The secret goes into the body of the request. With `"secretIn": "header"` it goes into the header, for services that want it there.
+- The server in `token` has to be in `needs.internet`, too, and the one in `authorize` doesn't.
+- With a `refresh_token`, the app renews the sign-in by itself.
+
+No service gets a header of its own besides the sign-in, so one that also wants the client ID in each request doesn't work. Try the real address with a real sign-in of the person before you finish, or say that you couldn't. They enter it in the app themselves. Never ask for a password or a secret in a chat.
 
 ## Values
 
-Up to 80, each with a name. Every value comes from a source, from the diary, or from other values.
+Up to 80, each with a name. Every value comes from a source, from the diary, from one of your `lists`, or from other values.
 
 **From a source:** `{ "from": "tide", "at": "$.high" }`. `at` is a path made of names, `[2]` and `[*]`. It gives nothing when there's nothing there.
 
@@ -154,7 +207,7 @@ Up to 80, each with a name. Every value comes from a source, from the diary, or 
 
 Then `{ "chart": "line", "of": "each" }` shows one point for each swim, and `{ "chart": "line", "of": "latest.heart.line" }` the last one by the minute. `{ "chart": "bars", "of": "latest.lengths" }` shows how fast each length of it was.
 
-**From other values:** `{ "do": …, "of": … }`. `of` and `with` take the name of a value, a part of one such as `latest.score`, a setting such as `settings.goal`, or a number.
+**From other values:** `{ "do": …, "of": … }`. `of` and `with` take the name of a value or of one of your `lists`, a part of one such as `latest.score`, a setting such as `settings.goal`, or a number.
 
 | `do` | |
 |---|---|
@@ -174,11 +227,12 @@ Then `{ "chart": "line", "of": "each" }` shows one point for each swim, and `{ "
 | `visited` | The entries of one of your `lists` that someone was in, below. |
 | `within` | The days in a group of countries, below. |
 | `ahead` | How much of a limit is free on each day to come: `{ "do": "ahead", "of": "inside", "window": 180, "limit": 90 }`. |
+| `checked` | What of a list the person has checked off, below. |
 | `same` | What of a list has a code in common with a list from the diary: `{ "do": "same", "of": "recalls", "with": "medications", "by": "codes" }`. With `and`, a path to text that also has to have the same strength in it. Gives `item` and `mine`. |
 
-**Conditions** go by path: `"where": { "score": { "over": 5 }, "state": ["Final", "Over"], "team": "{settings.team}" }`. There's a plain value, a list of values, and `not`, `over`, `under` and `has`.
+**Conditions** go by path: `"where": { "score": { "over": 5 }, "state": ["Final", "Over"], "team": "{settings.team}" }`. There's a plain value, a list of values, and `not`, `over`, `under` and `has`. `over` and `under` compare numbers, and `has` looks for words in a text.
 
-**Days** are in `day`: `"visit.day": "{day}"` is the day a tile is for, and `{day.year}` and `{day.month}` are its year and month.
+**Days** are in `day`: `"visit.day": "{day}"` is the day a tile is for, and `{day.year}` and `{day.month}` are its year and month. When an entry is for several days, write all of them into one text, and `"days": { "has": "{day}" }` finds the one for that day.
 
 ### Next to the diary
 
@@ -202,7 +256,43 @@ For each visit, this finds the entry someone was there for the longest. `place` 
 
 ## Lists
 
-`"lists": { "schengen": ["AT", "BE"] }`: fixed data of your own, for `visited` and `within`.
+Fixed data of your own, such as a schedule, a set of goals or the countries of a treaty:
+
+```json
+"lists": {
+  "weeks": [
+    { "n": 1, "id": "w01", "title": "Economy", "page": "walden/1", "days": "2027-01-04 2027-01-05 2027-01-06" },
+    { "n": 2, "id": "w02", "title": "The Ponds", "page": "walden/2", "days": "2027-01-11 2027-01-12 2027-01-13" }
+  ],
+  "schengen": ["AT", "BE"]
+}
+```
+
+A list can be used wherever a value can: as the `of` of a step, in `each`, and in text, such as `{weeks[0].title}`. A value with the same name goes first. `visited` and `within` only take lists.
+
+```json
+"now": { "do": "filter", "of": "weeks", "where": { "days": { "has": "{day}" } } },
+"week": { "do": "first", "of": "now" }
+```
+
+A schedule belongs into the file as a whole, because then the plug-in asks no server.
+
+## Things to check off
+
+```json
+"read": { "do": "checked", "of": "weeks", "by": "id" },
+"finished": { "do": "filter", "of": "read", "where": { "checked": true } },
+"open": { "do": "filter", "of": "read", "where": { "checked": false } },
+"done": { "do": "count", "of": "finished" }
+```
+
+`checked` gives everything in the list, and each entry also has `checked` (true or false) and, once it's checked off, `checkedOn` (the day). On a day that's over, it's what was checked by then. `of` is one of your `lists`, or a list from a source or the diary. `by` is the path to what tells the entries apart, as text or a number. Entries without it are left out.
+
+A page shows the boxes with `{ "checklist": "read", "left": "{title}" }`. A checklist can also show what `filter`, `sort`, `first` or `last` leave of it, such as only this week or only what's still open. Someone checks things off in any order, and a second tap takes it back. Tiles have no boxes. They count.
+
+- What's checked is kept by the app on that device, under the name of the value and what's at `by`. It's no part of the diary, goes nowhere, isn't shared between someone's devices, and is deleted with the plug-in. The person reads that before they add it.
+- **Keep the name of the value and what's at `by` the same in every new version.** Otherwise what someone checked off is gone. The number of a row is a bad choice if a row could be added in between.
+- It may decide where a link goes, such as to the first week that's still open. The person is told so, because the website could tell from it how far they are. It can't decide which picture is loaded.
 
 ## Tiles
 
@@ -243,9 +333,31 @@ Up to 8, each a list of up to 30 blocks: `"pages": { "all": [ … ] }`. The app 
 | `{ "text": "{n} of {total} parks", "quiet": true }` | Words. It's left out when a part is missing. |
 | `{ "chart": "line", "of": "each", "as": "whole" }` | `line`, `bars`, `range` (with `low` and `high`) or `strip` (one mark for each day). Not in `half`. `of` can be a part of a value, such as `latest.heart.line`. |
 | `{ "each": "games", "newest": true, "limit": 3, "left": "{team}", "right": "{score}", "under": "{place}" }` | A row for each thing in a list. 5 at most in a tile, 50 on a page. |
+| `{ "checklist": "read", "limit": 60, "left": "{title}", "right": "{dates}", "under": "{note}" }` | A row with a box for each thing from `checked`. Only on pages, 366 at most. |
 | `{ "rows": [["Average", "{mean}"]] }` | Rows with fixed names. |
-| `{ "picture": "photo", "about": "{title}" }` | A picture from one of its servers, by the value with its address. Nothing from the diary may decide which one. |
-| `{ "link": "Open the map", "to": "https://www.example.com" }` | Only on pages. |
+| `{ "picture": "photo", "about": "{title}" }` | A picture from one of its servers, by the value with its address. Nothing from the diary and nothing that's checked off may decide which one. |
+| `{ "image": "badge" }` | One of its own images, by its name or by the value that has the name. Not in `half`. |
+| `{ "link": "Open the map", "to": "https://www.example.com/{week.page}" }` | Only on pages. `to` is an address, or the value that has one, such as `week.lesson`. |
+
+In the address of a link, the server has to be there word for word, and what comes after it can have values in braces, without a form. The link is left out when one of them is missing. Nothing from the diary and no setting can be in it.
+
+A setting can still decide where links go, by picking one of your own entries. So someone can choose an edition or a language, and every link follows:
+
+```json
+"settings": [{ "id": "edition", "type": "choice", "label": "Edition", "options": ["Original", "Modern English"], "start": "Original" }],
+"lists": { "editions": [{ "name": "Original" }, { "name": "Modern English", "code": "modern" }] },
+"values": {
+  "picked": { "do": "filter", "of": "editions", "where": { "name": "{settings.edition}" } },
+  "edition": { "do": "first", "of": "picked" }
+}
+```
+
+```json
+{ "link": "Read {week.title}", "to": "https://www.example.com/{week.page}", "unless": "edition.code" },
+{ "link": "Read {week.title}", "to": "https://books.example.org/{edition.code}/{week.page}" }
+```
+
+The second link is left out while the edition has no `code`.
 
 Each can also have a `title`, a `color` (a name or a value that has one), `if` and `unless`.
 
@@ -271,13 +383,14 @@ Up to 3. `each` has to come from `together`. Entries that aren't `sure` get no l
 
 ## The sample
 
-Required. It has the day it's set on, an answer for every source, and made-up data for everything it sees.
+Required. It has the day it's set on, an answer for every source, made-up data for everything it sees, and for each value made with `checked` what's checked off and since when.
 
 ```json
 "sample": {
   "day": "2026-09-26",
   "settings": { "team": "Giants" },
   "answers": { "tide": { "2026-09-26": { "high": 2.5 } } },
+  "checked": { "read": { "w01": "2026-09-19", "w02": "2026-09-26" } },
   "diary": {
     "visits": [{ "id": "a", "start": "2026-09-26T19:00:00Z", "end": "2026-09-26T22:00:00Z", "at": [37.7784, -122.3894], "place": "Oracle Park", "kind": "stadium" }],
     "countries": [{ "from": "2026-08-12", "through": "2026-08-20", "code": "IT" }],

@@ -57,7 +57,7 @@ Images make the file larger by a third more than they have. A plug-in with more 
 ```
 
 - `internet`: up to 5 servers it asks, by their full names. Only `https`.
-- `opens`: servers a link on a page may open in the browser.
+- `opens`: servers a link on a page may open. On an iPhone or iPad the page opens in the app, in Reader if it has a text to read, and the person can change that for each plug-in. A Mac opens it in the browser.
 - `sends`: everything that goes into a request. There's `date`, `area` (rounded to about 10 kilometers) and `settings.…`. Nothing else can be sent.
 - `shows`: what it looks at in the diary. All of it stays on the device, and nothing from it can get into a request, a picture or a link. The person sees the list before they add the plug-in, and adding it allows all of it. They can switch each one off later, so the plug-in has to make sense without it.
 
@@ -340,6 +340,8 @@ Up to 8, each a list of up to 30 blocks: `"pages": { "all": [ … ] }`. The app 
 | `{ "link": "Open the map", "to": "https://www.example.com/{week.page}" }` | Only on pages. `to` is an address, or the value that has one, such as `week.lesson`. |
 
 In the address of a link, the server has to be there word for word, and what comes after it can have values in braces, without a form. The link is left out when one of them is missing. Nothing from the diary and no setting can be in it.
+
+Link to the page with the text itself rather than to a list or a start page, because Reader can only show a text.
 
 A setting can still decide where links go, by picking one of your own entries. So someone can choose an edition or a language, and every link follows:
 

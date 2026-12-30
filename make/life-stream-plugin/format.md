@@ -69,6 +69,9 @@ Each `why` is shown to the person, with 140 characters at most.
 | `weather` | `name`, `symbol`, `low`, `high`, `sunrise`, `sunset`, and `hours` with `t` and `v` for the newest 60. |
 | `logs` | What someone logs by hand, such as water or weight: `name`, `v`, `unit`, `start`. Off at first. |
 | `measures` | The measures someone made in the app, for each day: `name`, `v`, `unit`. Off at first. |
+| `meetings` | A past meeting with others, for people who turned that on: `start`, `end`, `duration` (seconds), `people` (a number for each, the same in every meeting), `count`, `video`, and often `ring` with `stressed`, `restored` and `covered` (seconds, by Oura; `exact` is false when they come from how the day's total grew), `heart` (beats a minute), `above` (how many more than usual for the hour), `pause` (seconds since the meeting before) and `feel` (`draining`, `in between` or `energizing`). It has no title. |
+| `meetingPeople` | The same meetings by `start`: `title`, and `people` with `n` (their number) and `name`. It's off until someone turns it on for your plug-in, so everything has to work without it. |
+| `stressTimes` | A quarter of an hour, by Oura: `t`, `hour` (0 to 23), `state` (`stressed`, `in between` or `restored`) and `v` (1, 0 or -1). |
 | `titles` | `title`, and often `line`. Off at first. |
 | `journal` | All notes, not only the past 30 days: `start`, `title`, `text`, `words`, `attachments`, and often `place`. Off at first. |
 

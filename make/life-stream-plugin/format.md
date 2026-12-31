@@ -97,7 +97,7 @@ Each `why` is shown to the person, with 140 characters at most.
 | `meetingPeople` | The same meetings by `start`: `title`, and `people` with `n` (their number) and `name`. It's off until someone turns it on for your plug-in, so everything has to work without it. |
 | `stressTimes` | A quarter of an hour, by Oura: `t`, `hour` (0 to 23), `state` (`stressed`, `in between` or `restored`) and `v` (1, 0 or -1). |
 | `titles` | `title`, and often `line`. Off at first. |
-| `journal` | All notes, not only the past 30 days: `start`, `title`, `text`, `words`, `attachments`, and often `place`. Off at first. |
+| `journal` | All notes, not only the past 30 days: `start`, `title`, `text`, `words`, `attachments`, and often `place`. A note that was spoken has `recordings`, which is how many. Off at first. |
 
 Anything can be missing from an entry: not every workout has a heart rate, and not everyone has a ring. Photos and routes on a map can't be used.
 

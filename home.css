@@ -43,6 +43,7 @@
 .deep .button.quiet{background:#0e4557;color:#fff}.deep a:focus-visible{outline-color:#fff}
 .lead{font-size:clamp(20px,1.9vw,24px)!important;line-height:1.45;color:#fff!important;max-width:46ch!important}
 .facts+.more{margin:40px 0 0}.facts{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:30px 56px}.facts li{margin:0;color:#cde4e9;font-size:17px;max-width:56ch}.facts b{display:block;color:#fff;font-size:20px;font-weight:760;font-stretch:125%;margin-bottom:4px}
+.yours+.wear{background:var(--land);padding-top:20px}.wear p{max-width:52ch}.waters{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:28px 12px}.waters li{margin:0;text-align:center;color:#fff;font-size:15px;font-weight:650;font-stretch:125%}.waters img{display:block;width:min(100%,112px);height:auto;margin:0 auto 10px;filter:drop-shadow(0 10px 16px #02222d88)}
 .mouth{position:relative;background:var(--land);overflow:hidden;padding:70px 0 0;min-height:690px}.mouth .in{position:relative;z-index:2;text-align:center}.mouth img{display:block;margin:0 auto 20px;filter:drop-shadow(0 16px 24px #02222daa)}.mouth h2,.mouth p{margin-inline:auto;color:#fff}.mouth h2{margin-bottom:8px}
 .mouth+footer,.end{background:#063443;border:0;color:#cde4e9}.end a{color:#fff}
 

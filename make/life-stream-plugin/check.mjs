@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { deflateRawSync } from 'node:zlib'
 import { pathToFileURL } from 'node:url'
 
-const Limit = { bytes: 262144, hosts: 5, sources: 10, values: 80, tiles: 8, pages: 8, blocks: 30, settings: 12, alerts: 5, lines: 3, rows: 50, tileRows: 5, boxes: 366, days: 400, datedDays: 3660, images: 10, imageBytes: 65536, imageSide: 1024 }
+const Limit = { bytes: 262144, hosts: 5, sources: 10, values: 80, tiles: 8, pages: 8, blocks: 30, settings: 12, alerts: 5, lines: 3, rows: 50, tileRows: 5, boxes: 366, days: 400, datedDays: 3660, images: 10, addresses: 5, imageBytes: 65536, imageSide: 1024 }
 const colors = ['teal', 'blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'brown', 'gray']
 const sizes = ['half', 'strip', 'square', 'tall', 'wide', 'large']
 const forms = ['whole', 'percent', 'day', 'date', 'weekday', 'month', 'time', 'distance', 'temperature', 'duration', 'speed', 'energy', 'days']
@@ -66,10 +66,12 @@ function path(text) {
   return r.length <= 20 ? r : undefined
 }
 const head = p => p?.[0]?.name
+/** What's at a path in something. With [*] it's always a list. */
+const pick = (x, p) => p.includes('*') ? [] : p.reduce((v, s) => (typeof s === 'number' ? Array.isArray(v) ? v[s] : undefined : isObject(v) && Object.hasOwn(v, s.name) ? v[s.name] : undefined) ?? undefined, x)
 /** What a check is kept under. Nothing when there's nothing that could tell this thing from others. */
 function key(x, by) {
   if (!isObject(x)) return
-  const v = by.reduce((v, s) => typeof s === 'number' ? Array.isArray(v) ? v[s] : undefined : s.name && isObject(v) ? v[s.name] : undefined, x)
+  const v = pick(x, by)
   return isText(v) ? v && v.length <= 200 ? v : undefined : typeof v === 'number' ? String(v) : undefined
 }
 /** The parts in braces of a text. Nothing when a brace isn't closed or can't be read. */
@@ -393,6 +395,16 @@ export function check(file) {
     return t
   }
 
+  /** Where a link goes: an address as it is, or one with values in it. Gives its parts. */
+  const goal = (s, at) => {
+    if (isText(s) && s.includes('{')) return linkTo(s, at)
+    const u = address(s, at); if (!u) return
+    if (![...hosts, ...opens].includes(u.hostname)) bad('link-host', at, `${u.hostname} has to be in needs.opens.`)
+    return []
+  }
+  /** In something from "checked": whether it's checked off, and since when. */
+  const isCheck = p => ['checked', 'checkedOn'].includes(head(p))
+
   // What's shown. Whether the values are there is told at the end, once everything was read.
   const later = []
   const blocks = (l, at, size, when) => {
@@ -428,11 +440,24 @@ export function check(file) {
       if (b.left === undefined) return bad('block-left', `${at}.left`, 'Say what each row starts with.')
       for (const k of ['left', 'right', 'under']) filled(b[k], `${at}.${k}`)
     } else if (b.checklist !== undefined) {
-      own.push('checklist', 'limit', 'left', 'right', 'under'); if (size) bad('block-checklist', at, 'Checklists only go on pages. A tile opens its page.')
+      own.push('checklist', 'limit', 'left', 'right', 'under', 'to', 'sections', 'folds'); if (size) bad('block-checklist', at, 'Checklists only go on pages. A tile opens its page.')
       if (!isText(b.checklist) || !isName(b.checklist)) return bad('block-of', `${at}.checklist`, 'Name the value it shows, made with "checked".')
       if (b.limit !== undefined && !(isWhole(b.limit) && b.limit >= 1 && b.limit <= Limit.boxes)) bad('block-limit', `${at}.limit`, `Use a whole number up to ${Limit.boxes}.`)
       if (b.left === undefined) return bad('block-left', `${at}.left`, 'Say what each row starts with.')
       for (const k of ['left', 'right', 'under']) filled(b[k], `${at}.${k}`)
+      if (b.to !== undefined) {
+        const all = Array.isArray(b.to) ? b.to : [b.to]
+        if (!all.length || all.length > Limit.addresses || !all.every(t => isText(t) && t)) bad('block-link', `${at}.to`, `Use an address, or a list of up to ${Limit.addresses}. A row takes the first one that it has every part of.`)
+        use.rows = all.flatMap((t, i) => isText(t) && t ? goal(t, Array.isArray(b.to) ? `${at}.to[${i}]` : `${at}.to`) ?? [] : [])
+        for (const p of use.rows) if (isCheck(p.path)) bad('link-part', `${at}.to`, `{${p.written}} can’t be in an address. It would tell the website what’s checked off.`)
+      }
+      if (b.sections !== undefined) {
+        const s = object(b.sections), by = isText(s.by) ? path(s.by) : undefined
+        known(s, `${at}.sections`, ['by', 'title', 'under'])
+        if (by?.length && s.title !== undefined) { filled(s.title, `${at}.sections.title`); filled(s.under, `${at}.sections.under`); use.by = by }
+        else bad('block-sections', `${at}.sections`, 'Give it "by", the path to what entries of a section have in common, and a "title", such as { "by": "week", "title": "{dates}" }.')
+      }
+      if (b.folds === true && !(isText(b.title) && b.title)) bad('block-folds', `${at}.folds`, 'Give it a "title", because that’s all there is of it while it’s closed.')
       use.checklist = b.checklist
     } else if (b.rows !== undefined) {
       own.push('rows'); if (isSmall) room('Rows')
@@ -455,8 +480,7 @@ export function check(file) {
       const h = isText(b.to) ? head(path(b.to)) : undefined
       if (h && (isName(b.to) || Object.hasOwn(lists, h) || Object.hasOwn(object(o.values), h))) { use.names.push(h); use.link = b.to }
       else if (b.to === undefined || b.to === '') bad('block-link', `${at}.to`, 'Say where it goes.')
-      else if (isText(b.to) && b.to.includes('{')) { use.to = linkTo(b.to, `${at}.to`); if (use.to) use.texts.push(use.to) }
-      else { const u = address(b.to, `${at}.to`); if (u && ![...hosts, ...opens].includes(u.hostname)) bad('link-host', `${at}.to`, `${u.hostname} has to be in needs.opens.`) }
+      else { use.to = goal(b.to, `${at}.to`); if (use.to) use.texts.push(use.to) }
     } else if (b.text !== undefined) { own.push('text', 'quiet'); said('text') }
     else return note('block', at, 'This version doesn’t know this block, so it’s left out. There’s figure, progress, ring, text, chart, each, rows, checklist, picture, image and link.')
     known(b, at, own)
@@ -508,8 +532,8 @@ export function check(file) {
   /** Everything a value is made from, and itself. */
   const reach = name => { const seen = new Set(), open = [name]; while (open.length) { const n = open.pop(); if (seen.has(n) || !isValue(n)) continue; seen.add(n); open.push(...values[n].needs) } return [...seen].map(n => values[n]) }
   const basis = name => new Set(reach(name).flatMap(v => v.diary)), goesByChecks = name => reach(name).some(v => v.do === 'checked'), hasSetting = name => reach(name).some(v => v.hasSetting)
-  /** Whether a checklist gets its boxes from there. Filtering and sorting leave the entries as they are. */
-  const hasBoxes = name => { const seen = new Set(); for (let n = name; !seen.has(n) && isValue(n); n = head(values[n].of)) { seen.add(n); if (values[n].do === 'checked') return true; if (!['filter', 'sort', 'first', 'last'].includes(values[n].do) || values[n].of?.length !== 1) return false } return false }
+  /** The value a checklist gets its boxes from. Filtering and sorting leave the entries as they are. */
+  const boxes = name => { const seen = new Set(); for (let n = name; !seen.has(n) && isValue(n); n = head(values[n].of)) { seen.add(n); if (values[n].do === 'checked') return n; if (!['filter', 'sort', 'first', 'last'].includes(values[n].do) || values[n].of?.length !== 1) return } }
 
   // An image that nothing shows only makes the file larger.
   if (o.icon !== undefined) { if (!isImage(o.icon)) bad('image-missing', 'icon', `There’s no image called ${o.icon}.`); else if (images[o.icon][0] !== images[o.icon][1]) note('icon-shape', 'icon', 'It isn’t square, so its longer sides are cut off.') }
@@ -546,12 +570,28 @@ export function check(file) {
   for (const f of [...used].sort()) if (!shows.includes(f)) bad('shows-undeclared', 'needs.shows', `It uses ${f}. Say so here, with a reason.`)
   for (const f of [...shows].sort()) if (!used.has(f)) note('unused', 'needs.shows', `${f} is never used.`)
 
+  const checklist = (use, conditions, place) => {
+    const of = use.checklist, base = boxes(of)
+    if (!has(of)) return bad('value-missing', place, `There’s no value called ${of}.`)
+    if (!base) return bad('block-checklist', place, `${of} has no boxes. Use a value made with "checked", or what filter, sort, first or last leave of one.`)
+    // What's in the file itself can be looked at now.
+    const from = head(values[base].of), own = !isValue(from) && has(from) ? lists[from] : undefined
+    if (use.by && own && !own.every(e => key(e, use.by) !== undefined)) bad('block-sections', place, 'Each entry needs something at the path in "by", as text or a number.')
+    if (!use.rows) return
+    const inside = [...new Map(use.rows.map(p => [JSON.stringify(p.path), p.path])).values()].sort((a, b) => (head(a) ?? '') < (head(b) ?? '') ? -1 : 1)
+    // What every entry has of its own never comes from the value with the same name.
+    const named = [...new Set(inside.filter(x => !own?.every(e => pick(e, x) !== undefined)).map(head).filter(n => n && has(n)))].sort()
+    for (const x of inside) if (head(x) !== 'day' && !named.includes(head(x)) && own && !own.some(e => pick(e, x) !== undefined)) bad('value-missing', place, `Neither an entry nor a value has ${head(x)}.`)
+    if ([of, ...conditions.map(n => head(path(n)) ?? ''), ...named].some(n => basis(n).size)) bad('link-diary', place, 'Nothing from the diary may decide where a link goes.')
+    for (const n of [...new Set([...named, base])].sort()) if (hasSetting(n)) bad('link-part', place, `${n} has a setting in it, and what someone filled in can’t be in an address.`)
+    for (const n of named) if (goesByChecks(n)) bad('link-part', place, `${n} depends on what’s checked off, and the website would see that in the address.`)
+  }
   for (const { b, use, size, when, place } of later) {
     const conditions = [b.if, b.unless].filter(isText)
     for (const n of conditions) if (!isThere(n)) bad('value-missing', place, `There’s no value or list called ${n}.`)
     if (isText(b.color) && !colors.includes(b.color) && !isValue(b.color)) bad('color', place, `${b.color} is neither a color nor a value.`)
     for (const n of use.names) if (n !== 'settings' && !(use.picture ? isValue(n) : has(n))) bad('value-missing', place, `There’s no value or list called ${n}.`)
-    if (use.checklist) { if (!has(use.checklist)) bad('value-missing', place, `There’s no value called ${use.checklist}.`); else if (!hasBoxes(use.checklist)) bad('block-checklist', place, `${use.checklist} has no boxes. Use a value made with "checked", or what filter, sort, first or last leave of one.`) }
+    if (use.checklist) checklist(use, conditions, place)
     for (const t of use.texts) parts(t, place)
     const fromDiary = n => basis(head(path(n)) ?? '').size > 0
     // One picture for few steps and another for many would tell its server which it was. A check would do the same, and a picture loads without anyone asking for it.

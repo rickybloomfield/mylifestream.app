@@ -42,7 +42,7 @@
       { "link": "Open the chapter", "to": "https://www.example.com/{week.page}", "if": "week" },
       { "text": "The plan has nothing for today.", "unless": "week" },
       { "title": "Still open", "checklist": "missed", "left": "{title}", "right": "{dates}" },
-      { "title": "All weeks", "checklist": "read", "left": "{title}", "right": "{dates}" }
+      { "title": "All weeks", "checklist": "read", "left": "{title}", "right": "{dates}", "to": "https://www.example.com/{page}" }
     ]
   },
   "sample": { "day": "2027-01-20", "checked": { "read": { "w01": "2027-01-09" } } }

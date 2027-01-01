@@ -290,9 +290,32 @@ A schedule belongs into the file as a whole, because then the plug-in asks no se
 
 A page shows the boxes with `{ "checklist": "read", "left": "{title}" }`. A checklist can also show what `filter`, `sort`, `first` or `last` leave of it, such as only this week or only what's still open. Someone checks things off in any order, and a second tap takes it back. Tiles have no boxes. They count.
 
+**What's checked off can also be opened.** With `to`, the name in a row is a link, with its server next to it, and the circle checks it off:
+
+```json
+{ "checklist": "read", "left": "{title}", "to": ["https://books.example.org/{edition.code}/{page}", "https://www.example.com/{page}"] }
+```
+
+- `to` is an address or a list of up to 5. Each row takes the first one that it has every part of, and has no link when there's none. Above, the second one is for when the edition has no `code`, and a row without a `page` can only be checked off.
+- A part comes from the row's own entry, or else from a value.
+- The same rules go for it as for any link, under "Blocks". What's checked off can't be in it either: not `checked`, not `checkedOn`, and no value made from them.
+- So don't put the same links above the list as well. One row for each thing to open and check off is enough.
+
+**A long list needs sections that open and close:**
+
+```json
+{ "title": "The whole year", "checklist": "read", "left": "{title}", "folds": true,
+  "sections": { "by": "week", "title": "{dates}", "under": "{theme}" } }
+```
+
+- `sections` makes one for everything that has the same at the path `by`, as text or a number. They're in the order of the list and aren't sorted. `title` and `under`, which can be left out, are filled in from the first entry of each.
+- `folds` lets the whole card open and close, so it needs a `title`.
+- Everything starts closed. What someone opened stays open until they leave the page.
+- Each says how much of it is done, such as "1 of 3". What's missing from a list only because it's checked off, or isn't, still counts. So a week in a list of what's still open says "2 of 4" when two are left.
+
 - What's checked is kept by the app on that device, under the name of the value and what's at `by`. It's no part of the diary, goes nowhere, isn't shared between someone's devices, and is deleted with the plug-in. The person reads that before they add it.
 - **Keep the name of the value and what's at `by` the same in every new version.** Otherwise what someone checked off is gone. The number of a row is a bad choice if a row could be added in between.
-- It may decide where a link goes, such as to the first week that's still open. The person is told so, because the website could tell from it how far they are. It can't decide which picture is loaded.
+- It may decide where a link goes, such as to the first week that's still open, or which links there are, such as in a list of what's still open. The person is told so, because the website could tell from it how far they are. It can't decide which picture is loaded.
 
 ## Tiles
 
@@ -333,13 +356,13 @@ Up to 8, each a list of up to 30 blocks: `"pages": { "all": [ … ] }`. The app 
 | `{ "text": "{n} of {total} parks", "quiet": true }` | Words. It's left out when a part is missing. |
 | `{ "chart": "line", "of": "each", "as": "whole" }` | `line`, `bars`, `range` (with `low` and `high`) or `strip` (one mark for each day). Not in `half`. `of` can be a part of a value, such as `latest.heart.line`. |
 | `{ "each": "games", "newest": true, "limit": 3, "left": "{team}", "right": "{score}", "under": "{place}" }` | A row for each thing in a list. 5 at most in a tile, 50 on a page. |
-| `{ "checklist": "read", "limit": 60, "left": "{title}", "right": "{dates}", "under": "{note}" }` | A row with a box for each thing from `checked`. Only on pages, 366 at most. |
+| `{ "checklist": "read", "limit": 60, "left": "{title}", "right": "{dates}", "under": "{note}", "to": "https://www.example.com/{page}" }` | A row with a box for each thing from `checked`. Only on pages, 366 at most. With `to`, `sections` and `folds` as in "Things to check off". |
 | `{ "rows": [["Average", "{mean}"]] }` | Rows with fixed names. |
 | `{ "picture": "photo", "about": "{title}" }` | A picture from one of its servers, by the value with its address. Nothing from the diary and nothing that's checked off may decide which one. |
 | `{ "image": "badge" }` | One of its own images, by its name or by the value that has the name. Not in `half`. |
 | `{ "link": "Open the map", "to": "https://www.example.com/{week.page}" }` | Only on pages. `to` is an address, or the value that has one, such as `week.lesson`. |
 
-In the address of a link, the server has to be there word for word, and what comes after it can have values in braces, without a form. The link is left out when one of them is missing. Nothing from the diary and no setting can be in it.
+In the address of a link, also in one of a checklist, the server has to be there word for word and in `opens`, and what comes after it can have values in braces, without a form. The link is left out when one of them is missing. Nothing from the diary and no setting can be in it.
 
 Link to the page with the text itself rather than to a list or a start page, because Reader can only show a text. It takes what's in the page's `<article>` or `<main>`, or where most of its words are. An address with a `#` opens at that part of the page. A longer page gets a table of contents from its headings.
 

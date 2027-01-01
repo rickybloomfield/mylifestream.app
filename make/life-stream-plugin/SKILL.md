@@ -31,6 +31,7 @@ A plug-in is one JSON file. It describes what to ask a server for, what to look 
 - **Use the words people use.** Sentence case for labels, no jargon, no exclamation marks.
 - **Design more than one size.** `square` and `half` at least. Leave out sizes that would only repeat the same with more room.
 - **Say when there's nothing.** Use `unless` for a line such as "No games yet".
+- **Say everything once.** What someone opens and checks off is one row with both (`to`), not a link above and a box below. More than about 20 rows go into `sections`, and a list of everything gets `folds`.
 
 ## What can't be done
 

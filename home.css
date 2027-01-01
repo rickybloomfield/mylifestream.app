@@ -5,7 +5,7 @@
 .hero .bar{position:absolute;inset:0 0 auto;z-index:4}.hero .bar.in{display:flex;min-height:0;padding-block:18px}
 .first{position:relative;z-index:3;padding-bottom:110px}
 .hero h1{font-size:clamp(40px,6.1vw,84px);line-height:.98;max-width:9ch;margin-bottom:24px}.first>p{font-size:clamp(18px,1.6vw,21px);line-height:1.5;max-width:36ch;color:#dff2f6}
-.soon{display:inline-flex;align-items:center;gap:14px;margin:18px 0 0;padding:12px 26px 12px 12px;border-radius:24px;background:#063d4d;color:#fff!important;font-size:18px!important;line-height:1.3!important;max-width:none!important}.soon img{display:block}.soon small{font-size:15px;color:#b9dfe7}
+.devices{display:inline-flex;align-items:center;gap:14px;margin:18px 0 0;padding:12px 26px 12px 12px;border-radius:24px;background:#063d4d;color:#fff!important;font-size:18px!important;line-height:1.3!important;max-width:none!important}.devices img{display:block}
 .flow{position:absolute;left:0;top:0;width:100%;pointer-events:none;overflow:visible}
 .flow{z-index:1}#front{z-index:3}
 .phone{position:relative;z-index:2;justify-self:center;width:min(340px,78vw);padding:10px;border-radius:58px;background:#04161c;box-shadow:0 0 0 1.5px #2b5c69,0 34px 70px -20px #02141bb8}
@@ -49,7 +49,7 @@
 
 @media(max-width:860px){
 :root{--lane:0px;--pebble:40px}
-.hero .in{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:104px;min-height:0}.first{padding-bottom:0}.soon{font-size:min(17px,4.2vw)!important;gap:12px;padding-right:20px;white-space:nowrap}.soon img{flex:none}.soon small{display:block;white-space:normal;text-wrap:balance}.hero h1{max-width:10ch}.hero .phone{width:min(268px,70vw);padding:8px;border-radius:46px;margin-bottom:-40px}.hero .phone .shot{border-radius:38px}
+.hero .in{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:104px;min-height:0}.first{padding-bottom:0}.devices{font-size:min(17px,4.2vw)!important;gap:12px;padding-right:20px}.devices img{flex:none}.devices span{text-wrap:balance}.hero h1{max-width:10ch}.hero .phone{width:min(268px,70vw);padding:8px;border-radius:46px;margin-bottom:-40px}.hero .phone .shot{border-radius:38px}
 .hour{display:block;padding:76px 20px 54px 76px}.dawn{padding-top:190px}.night{padding-bottom:210px}.pebble{left:40px;top:98px}.dawn .pebble{top:212px}
 .hour .pictures{margin-top:26px}.hour h2{max-width:none}.now span{display:none}.now{width:20px;height:20px;margin:-10px;border-width:3px}
 .shot{border-radius:22px}.deep{padding:76px 0}.mouth{min-height:540px;padding-bottom:0}}

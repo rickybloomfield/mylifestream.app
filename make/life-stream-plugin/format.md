@@ -290,7 +290,7 @@ A schedule belongs into the file as a whole, because then the plug-in asks no se
 
 A page shows the boxes with `{ "checklist": "read", "left": "{title}" }`. A checklist can also show what `filter`, `sort`, `first` or `last` leave of it, such as only this week or only what's still open. Someone checks things off in any order, and a second tap takes it back. Tiles have no boxes. They count.
 
-**What's checked off can also be opened.** With `to`, the name in a row is a link, with its server next to it, and the circle checks it off:
+**What's checked off can also be opened.** With `to`, the name in a row is a link, with its server next to it or below it where there's no room, and the circle checks it off:
 
 ```json
 { "checklist": "read", "left": "{title}", "to": ["https://books.example.org/{edition.code}/{page}", "https://www.example.com/{page}"] }
